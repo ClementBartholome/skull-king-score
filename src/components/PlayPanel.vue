@@ -27,7 +27,7 @@ const destroyable = computed(() => maxDestroyed(settings.value, props.round.card
 const status = computed(() => {
   const expected = props.round.cards - props.round.destroyed
   if (gap.value < 0) return `${plural(-gap.value, 'pli')} en trop`
-  if (gap.value === 0) return `${plural(expected, 'pli')} sur ${expected}, le compte est bon`
+  if (gap.value === 0) return `${plural(expected, 'pli')} sur ${expected}`
   return hasGhost(props.game.players.length) ? `${plural(gap.value, 'pli')} pour Barbe Grise` : `${plural(gap.value, 'pli')} à attribuer`
 })
 
@@ -107,8 +107,11 @@ function destroy() {
 <template>
   <div class="status">
     <p role="status" :class="{ alert: !valid }">{{ status }}</p>
+    <button type="button" class="edit" aria-label="Modifier les paris" @click="store.goTo('bids')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4" /></svg>Paris
+    </button>
     <button v-if="destroyable" type="button" :aria-pressed="round.destroyed > 0" @click="destroy">
-      <ArtImage name="leviathan" :size="30" />{{ round.destroyed ? `Plis détruits : ${round.destroyed}` : 'Pli détruit' }}
+      <ArtImage name="leviathan" :size="30" />{{ round.destroyed ? plural(round.destroyed, 'détruit') : 'Pli détruit' }}
     </button>
   </div>
 
@@ -127,7 +130,6 @@ function destroy() {
       <button type="button" class="step" :aria-label="`${player.name} : un pli de plus`" :disabled="scores[i]!.tricks === round.cards" @click="tricks(i, 1)">+</button>
       <span class="points display" :class="{ negative: scores[i]!.total < 0 }">{{ signed(scores[i]!.total) }}</span>
     </div>
-    <button type="button" class="btn quiet" @click="store.goTo('bids')">Modifier les paris</button>
   </div>
 
   <div class="dock">
@@ -181,7 +183,7 @@ function destroy() {
 .status {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   padding: 0 16px;
   margin-bottom: 8px;
@@ -205,6 +207,9 @@ function destroy() {
   background: var(--felt-deep);
   font-size: 14px;
   font-weight: 600;
+}
+.status .edit {
+  padding: 0 14px 0 12px;
 }
 .status button[aria-pressed='true'] {
   background: var(--gold);
