@@ -1,13 +1,13 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { mergeGames, type Restored } from '../backup'
 import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
-import { cleanName, keyOf, renameIn, renameInSnapshots } from '../domain/stats'
+import { changePlayers, changeSnapshots, cleanName, keyOf } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { completedRounds, isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
 import { type AppState, loadState, parseState, saveState, STORAGE_KEY } from './storage'
 
-const PLAYER_COLORS = ['#d4472f', '#2b6fc2', '#e0a010', '#7a4bb0', '#2a2f36', '#d6679b', '#2fa38d', '#8c5a34', '#7f8f1f', '#5b7a92']
+export const PLAYER_COLORS = ['#d4472f', '#2b6fc2', '#e0a010', '#7a4bb0', '#2a2f36', '#d6679b', '#2fa38d', '#8c5a34', '#7f8f1f', '#5b7a92']
 const MAX_UNDO = 60
 
 const state = reactive(loadState())
@@ -89,11 +89,14 @@ function removeFromCrew(name: string): void {
   state.crew = state.crew.filter((p) => p.name !== name)
 }
 
-/** À appeler par `renamePlayer` (src/players.ts), qui renomme dans tous les jeux à la fois. */
-function rename(from: string, to: string): void {
-  renameIn([state.current, ...state.history, { players: state.crew }], from, to)
-  state.lastTable = state.lastTable.map((name) => (keyOf(name) === keyOf(from) ? to : name))
-  past.value = renameInSnapshots(past.value, from, to)
+/** À appeler par src/players.ts, qui modifie les joueurs dans tous les jeux à la fois. */
+function editPlayers(change: (player: Player) => void): void {
+  const table = state.lastTable.map((name) => ({ name, color: '' }))
+  changePlayers([state.current, ...state.history, { players: state.crew }, { players: table }], change)
+  past.value = changeSnapshots(past.value, change)
+  // Après une fusion, les deux prénoms n'en font plus qu'un.
+  state.crew = state.crew.filter((p, i) => state.crew.findIndex((other) => keyOf(other.name) === keyOf(p.name)) === i)
+  state.lastTable = [...new Set(table.map(({ name }) => name))]
 }
 
 /** Joueurs à proposer pour une nouvelle partie : la dernière tablée, sinon tous les joueurs connus. */
@@ -262,7 +265,7 @@ const canUndo = computed(() => past.value.length > 0)
 export function useGameStore() {
   return {
     state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, isUntouched, canStop,
-    addToCrew, removeFromCrew, rename, suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
+    addToCrew, removeFromCrew, editPlayers, suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
     act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }
 }

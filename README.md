@@ -6,7 +6,7 @@ Carnet de score pour les parties de Skull King et de Mind Up, pensé pour le té
 
 ## Fonctionnalités
 
-Les jeux sont rangés sur une étagère. Ils partagent les joueurs et le carnet de bord.
+Les jeux sont rangés sur une étagère. Ils partagent les joueurs et le carnet de bord. Un écran « Joueurs » change un prénom ou une couleur, et réunit deux prénoms d'une même personne.
 
 ### Skull King
 

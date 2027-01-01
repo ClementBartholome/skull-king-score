@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import PlayerCard from '../components/PlayerCard.vue'
 import BackupPanel from '../components/BackupPanel.vue'
-import RenamePanel from '../components/RenamePanel.vue'
+import PlayersScreen from '../components/PlayersScreen.vue'
 import ArtImage from '../components/ArtImage.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { standings } from '../domain/scoring'
@@ -18,7 +18,7 @@ type Filter = 'all' | 'skull-king' | 'mind-up'
 const { state: skullKing } = useGameStore()
 const { state: mindUp } = useMindUpStore()
 
-const renaming = ref(false)
+const managing = ref(false)
 const chosen = ref<Filter>('all')
 /** Les onglets n'apparaissent que si les deux jeux ont des parties. */
 const both = computed(() => skullKing.history.length > 0 && mindUp.history.length > 0)
@@ -120,7 +120,7 @@ const games = computed(() => {
           </section>
         </template>
 
-        <button type="button" class="rename" aria-haspopup="dialog" @click="renaming = true">Renommer un joueur</button>
+        <button type="button" class="manage" aria-haspopup="dialog" @click="managing = true">Modifier les joueurs</button>
 
         <h2>Dernières parties</h2>
         <RouterLink v-for="game in games" :key="game.kind + game.id" class="game" :class="game.kind" :to="{ name: game.route, params: { id: game.id } }">
@@ -132,8 +132,8 @@ const games = computed(() => {
 
       <BackupPanel />
     </div></div>
-    <!-- Hors de la page : le panneau garde les couleurs du tapis, pas celles du papier. -->
-    <RenamePanel v-if="renaming" @close="renaming = false" />
+    <!-- Hors de la page : l'écran garde les couleurs du bois, pas celles du papier. -->
+    <PlayersScreen v-if="managing" @close="managing = false" />
   </main>
 </template>
 
@@ -215,7 +215,7 @@ header p,
   border-radius: 4px;
   background: var(--gold);
 }
-.rename {
+.manage {
   align-self: flex-start;
   min-height: 44px;
   margin: -8px 0;

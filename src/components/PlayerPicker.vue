@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import PlayerCard from './PlayerCard.vue'
-import RenamePanel from './RenamePanel.vue'
+import PlayersScreen from './PlayersScreen.vue'
+import { keyOf } from '../domain/stats'
 import type { Player } from '../domain/types'
 import { useGameStore } from '../stores/game'
 
 /** Choix des joueurs, commun à tous les jeux : chacun retrouve son prénom et sa couleur d'un jeu à l'autre. */
 const props = defineProps<{ max: number }>()
 const selected = defineModel<Player[]>({ required: true })
-const { state, addToCrew, removeFromCrew } = useGameStore()
+const { state, addToCrew } = useGameStore()
 const newName = ref('')
-const renaming = ref(false)
+const managing = ref(false)
 
 const benched = computed(() => state.crew.filter((p) => !selected.value.some((s) => s.name === p.name)))
 const full = computed(() => selected.value.length >= props.max)
@@ -36,6 +37,13 @@ function reorder() {
   }
 }
 
+/** Un joueur a pu être retiré ou réuni avec un autre : chacun reste assis une seule fois. */
+function managed() {
+  managing.value = false
+  const keys = [...new Set(selected.value.map((p) => keyOf(p.name)))]
+  selected.value = keys.flatMap((key) => state.crew.find((p) => keyOf(p.name) === key) ?? [])
+}
+
 function addPlayer() {
   const player = addToCrew(newName.value)
   if (player) seat(player)
@@ -52,20 +60,17 @@ function addPlayer() {
       </button>
     </div>
     <div v-if="benched.length && !full" class="chips">
-      <span v-for="player in benched" :key="player.name" class="chip bench">
-        <button type="button" :aria-label="`Ajouter ${player.name}`" @click="seat(player)">+ {{ player.name }}</button>
-        <button type="button" class="forget" :aria-label="`Oublier ${player.name}`" @click="removeFromCrew(player.name)">×</button>
-      </span>
+      <button v-for="player in benched" :key="player.name" type="button" class="chip bench" :aria-label="`Ajouter ${player.name}`" @click="seat(player)">+ {{ player.name }}</button>
     </div>
     <div v-if="state.crew.length" class="links">
       <button v-if="reordering || selected.length > 2" type="button" @click="reorder">{{ reordering ? "Remettre l'ordre d'avant" : "Refaire l'ordre de la table" }}</button>
-      <button v-if="!reordering" type="button" aria-haspopup="dialog" @click="renaming = true">Renommer un joueur</button>
+      <button v-if="!reordering" type="button" aria-haspopup="dialog" @click="managing = true">Modifier les joueurs</button>
     </div>
     <form v-if="!full" class="add" @submit.prevent="addPlayer">
       <input id="new-player" v-model="newName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur à ajouter" />
       <button type="submit" :disabled="!newName.trim()">Ajouter</button>
     </form>
-    <RenamePanel v-if="renaming" @close="renaming = false" />
+    <PlayersScreen v-if="managing" @close="managed" />
   </div>
 </template>
 
@@ -93,19 +98,7 @@ function addPlayer() {
 }
 .bench {
   background: var(--felt-light);
-  padding: 0;
-  gap: 0;
-}
-.bench button {
-  min-height: 46px;
-  padding: 0 4px 0 14px;
-  font-weight: 700;
-}
-.bench .forget {
-  width: 40px;
-  padding: 0;
-  font-size: 20px;
-  color: var(--soft);
+  padding: 0 14px;
 }
 .hint {
   font-weight: 600;

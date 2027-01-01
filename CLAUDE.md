@@ -12,13 +12,13 @@ PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter
 
 - `src/domain` contient les règles, en TypeScript pur et testé. Il n'importe jamais Vue.
 - Chaque nouveau jeu vit dans `src/games/<jeu>`, avec ses règles (`domain`), son état et sa propre clé de `localStorage`. Skull King, le premier, est resté à la racine de `src`. Les joueurs habituels et la dernière tablée viennent de son état.
-- Un joueur est reconnu par son prénom (`keyOf`), dans tous les jeux. `renamePlayer` (`src/players.ts`) le change partout : un nouveau jeu doit y être ajouté.
+- Un joueur est reconnu par son prénom (`keyOf`), dans tous les jeux. `src/players.ts` change son prénom ou sa couleur partout, et réunit deux prénoms : un nouveau jeu doit y être ajouté.
 - Tous les jeux acceptent un retardataire entre deux manches : il démarre à zéro, et ses manches manquées sont marquées `absent`.
 - La couleur du tapis dépend de la route (`meta.theme`), les thèmes sont dans `src/styles.css`.
 - Les scores ne sont jamais enregistrés : ils se recalculent à partir des manches.
 - La partie vit dans le `localStorage`. Un nouveau champ doit accepter les données déjà présentes sur les téléphones (`parseState` dans `src/stores/storage.ts`).
 - La sauvegarde (`src/backup.ts`) reprend l'état de chaque jeu et le relit avec son `parseState`. Un nouveau jeu doit y être ajouté.
-- Toute saisie dans une partie passe par `act()` dans l'état du jeu (`src/stores/game.ts`, `src/games/mind-up/store.ts`), sinon « Annuler » ne la voit pas. Font exception le réglage des bonus (`setBonusOnMiss`) et le renommage d'un joueur (`rename`), qui valent pour toute la partie.
+- Toute saisie dans une partie passe par `act()` dans l'état du jeu (`src/stores/game.ts`, `src/games/mind-up/store.ts`), sinon « Annuler » ne la voit pas. Font exception le réglage des bonus (`setBonusOnMiss`) et la modification d'un joueur (`editPlayers`), qui valent pour toute la partie.
 - Interface, commentaires et messages de commit en français.
 - Les livrets de règles et les illustrations officielles du jeu n'ont pas leur place dans ce dépôt.
 
