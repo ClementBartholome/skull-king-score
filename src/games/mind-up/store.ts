@@ -90,6 +90,7 @@ function rememberTable(players: Player[]): void {
 
 function start(players: Player[], objectiveMode: ObjectiveMode): void {
   state.objectiveMode = objectiveMode
+  state.announcing = false
   rememberTable(players)
   past.value = []
   selected.value = 0

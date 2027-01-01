@@ -10,9 +10,11 @@ export interface MindUpState {
   current: Match | null
   history: Match[]
   objectiveMode: ObjectiveMode
+  /** La table annonce ses totaux : le décompte s'ouvre sur le clavier. Chaque partie commence carte par carte. */
+  announcing: boolean
 }
 
-export const defaultState = (): MindUpState => ({ current: null, history: [], objectiveMode: 'one' })
+export const defaultState = (): MindUpState => ({ current: null, history: [], objectiveMode: 'one', announcing: false })
 
 const isDate = (value: unknown): boolean => typeof value === 'string' && !Number.isNaN(Date.parse(value))
 const isMode = (value: unknown): value is ObjectiveMode => typeof value === 'string' && Object.hasOwn(OBJECTIVE_LIMITS, value)
@@ -83,6 +85,7 @@ export function parseState(raw: string | null): MindUpState {
       current: isMatch(saved.current) ? saved.current : null,
       history: Array.isArray(saved.history) ? saved.history.filter(isMatch) : [],
       objectiveMode: isMode(saved.objectiveMode) ? saved.objectiveMode : state.objectiveMode,
+      announcing: saved.announcing === true,
     }
   } catch {
     return state
