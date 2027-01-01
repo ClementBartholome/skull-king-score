@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -13,7 +14,17 @@ const contentSecurityPolicy = (): Plugin => ({
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
 })
 
+/** Affichée au bas du carnet, pour savoir quelle version tourne sur un téléphone. */
+function currentCommit(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'locale'
+  }
+}
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify({ date: new Date().toISOString(), commit: currentCommit() }) },
   // Chemins relatifs : l'app fonctionne à la racine d'un domaine comme dans un sous-dossier (GitHub Pages).
   base: './',
   plugins: [

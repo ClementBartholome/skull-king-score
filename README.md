@@ -34,6 +34,7 @@ Les jeux sont rangés sur une étagère. Ils partagent les joueurs et le carnet 
 - L'écran reste allumé pendant la partie.
 - À tout moment, mettre la partie en pause, la terminer ou la supprimer.
 - Partage du résultat.
+- Sauvegarde de toutes les parties dans un fichier, et restauration sur le même téléphone ou un autre.
 - Fonctionne hors ligne.
 
 ## Installation sur le téléphone
@@ -69,7 +70,7 @@ npm run build
 
 ## Données
 
-Toutes les données restent dans le navigateur, dans le `localStorage`. Il n'y a pas de serveur, et aucun suivi.
+Toutes les données restent dans le navigateur, dans le `localStorage`. Le carnet de bord permet de les sauvegarder dans un fichier JSON et de les restaurer : les parties du fichier s'ajoutent à celles du téléphone, sans rien effacer. Il n'y a pas de serveur, et aucun suivi.
 
 ## Contribuer
 

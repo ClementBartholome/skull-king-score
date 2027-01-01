@@ -1,10 +1,11 @@
 import { computed, reactive, ref, watch } from 'vue'
+import { mergeGames, type Restored } from '../backup'
 import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
 import { keyOf } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { completedRounds, isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
-import { loadState, parseState, saveState, STORAGE_KEY } from './storage'
+import { type AppState, loadState, parseState, saveState, STORAGE_KEY } from './storage'
 
 const PLAYER_COLORS = ['#d4472f', '#2b6fc2', '#e0a010', '#7a4bb0', '#2a2f36', '#d6679b', '#2fa38d', '#8c5a34', '#7f8f1f', '#5b7a92']
 const MAX_UNDO = 60
@@ -71,12 +72,14 @@ function undo(): void {
   selected.value = index
 }
 
-function addToCrew(name: string): Player | null {
+/** Garde la couleur souhaitée si personne ne l'a déjà. */
+function addToCrew(name: string, wanted?: string): Player | null {
   const clean = name.trim().replace(/\s+/g, ' ').slice(0, 20)
   if (!clean) return null
   const known = state.crew.find((p) => p.name.toLocaleLowerCase('fr') === clean.toLocaleLowerCase('fr'))
   if (known) return known
-  const color = PLAYER_COLORS.find((c) => !state.crew.some((p) => p.color === c)) ?? PLAYER_COLORS[state.crew.length % PLAYER_COLORS.length]!
+  const palette = wanted ? [wanted, ...PLAYER_COLORS] : PLAYER_COLORS
+  const color = palette.find((c) => !state.crew.some((p) => p.color === c)) ?? PLAYER_COLORS[state.crew.length % PLAYER_COLORS.length]!
   const player = { name: clean, color }
   state.crew.push(player)
   return player
@@ -234,12 +237,25 @@ function remove(id: string): void {
   state.history = state.history.filter((g) => g.id !== id)
 }
 
+/** Ajoute le contenu d'une sauvegarde. Ce qui est sur le téléphone ne change pas. */
+function restore(saved: AppState): Restored {
+  const isNew = !state.current && !state.history.length
+  const { current, history, ...restored } = mergeGames(state, saved)
+  if (!state.current && current) selected.value = initialSelection(current)
+  Object.assign(state, { current, history })
+  for (const { name, color } of saved.crew) addToCrew(name, color)
+  if (!state.lastTable.length) state.lastTable = saved.lastTable
+  // Sur un nouveau téléphone, la tablée retrouve aussi ses réglages.
+  if (isNew) state.settings = saved.settings
+  return restored
+}
+
 const canUndo = computed(() => past.value.length > 0)
 
 export function useGameStore() {
   return {
     state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, isUntouched, canStop,
-    addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove,
+    addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
     act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }
 }
