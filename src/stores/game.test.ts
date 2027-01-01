@@ -124,6 +124,18 @@ describe('fin de partie et correction', () => {
     expect(store.wouldLoseGame.value).toBe(true)
   })
 
+  it("une partie de l'historique que l'on poursuit redevient une partie en cours", () => {
+    playRound(1, 0, 0)
+    store.resume(store.finish(), 0)
+    store.validateRound()
+    expect(store.isCorrection.value).toBe(true)
+    store.nextRound()
+    expect([store.isCorrection.value, store.wouldLoseGame.value]).toEqual([false, true])
+    playRound(1, 1, 0)
+    store.finish()
+    expect(state.history.map((g) => g.rounds.length)).toEqual([2])
+  })
+
   it('une partie corrigée garde sa date et sa place', () => {
     playRound(1, 0, 0)
     const id = store.finish()

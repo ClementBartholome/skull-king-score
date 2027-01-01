@@ -9,15 +9,19 @@ export function resultText(game: Game): string {
 
 /** Ouvre le menu de partage du téléphone ; à défaut, copie le texte. Renvoie ce qu'il faut dire à l'utilisateur. */
 export async function share(text: string): Promise<'shared' | 'copied' | 'failed'> {
-  try {
-    if (navigator.share) {
+  if (navigator.share) {
+    try {
       await navigator.share({ text })
       return 'shared'
+    } catch (error) {
+      // Fermer le menu de partage sans rien choisir n'est pas un échec.
+      if (error instanceof DOMException && error.name === 'AbortError') return 'shared'
     }
+  }
+  try {
     await navigator.clipboard.writeText(text)
     return 'copied'
-  } catch (error) {
-    // Fermer le menu de partage sans rien choisir n'est pas un échec.
-    return error instanceof DOMException && error.name === 'AbortError' ? 'shared' : 'failed'
+  } catch {
+    return 'failed'
   }
 }

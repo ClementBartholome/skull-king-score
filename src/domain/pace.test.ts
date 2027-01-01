@@ -20,11 +20,13 @@ function game(...ends: number[]): Game {
 describe('rythme de la partie', () => {
   it('prévoit la fin selon le nombre de cartes restant à jouer', () => {
     // 3 puis 4 minutes pour 1 puis 2 cartes : une minute par carte, plus deux pour distribuer. Restent 5 et 6 minutes.
-    expect(estimateEnd(game(3, 7), [])?.toISOString()).toBe(at(18))
+    expect(estimateEnd(game(3, 7), [], START)?.toISOString()).toBe(at(18))
+    // Écran rouvert dix minutes après la dernière manche : le temps perdu compte.
+    expect(estimateEnd(game(3, 7), [], Date.parse(at(17)))?.toISOString()).toBe(at(28))
   })
   it("se fie aux parties passées tant que celle du jour n'a qu'une manche", () => {
     expect(estimateEnd(game(3), [])).toBeNull()
-    expect(estimateEnd(game(3), [game(3, 7)])?.toISOString()).toBe(at(3 + 4 + 5 + 6))
+    expect(estimateEnd(game(3), [game(3, 7)], START)?.toISOString()).toBe(at(3 + 4 + 5 + 6))
   })
   it('ignore les essais de quelques secondes et les longues pauses', () => {
     expect(estimateMinutes([1], 3, [game(0.1, 0.2)])).toBeNull()

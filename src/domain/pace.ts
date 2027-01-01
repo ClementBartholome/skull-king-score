@@ -37,9 +37,9 @@ export function estimateMinutes(plan: number[], players: number, recent: Game[])
 }
 
 /** Heure de fin prévue une fois la dernière manche validée. Le rythme du jour compte d'abord, à défaut celui des parties passées. */
-export function estimateEnd(game: Game, history: Game[]): Date | null {
+export function estimateEnd(game: Game, history: Game[], now = Date.now()): Date | null {
   const last = game.rounds.at(-1)?.endedAt
   const left = game.plan.slice(game.rounds.length)
   const minutes = estimateMinutes(left, game.players.length, [game]) ?? estimateMinutes(left, game.players.length, history.slice(0, 5))
-  return last && minutes !== null ? new Date(Date.parse(last) + minutes * MINUTE) : null
+  return last && minutes !== null ? new Date(Math.max(Date.parse(last), now) + minutes * MINUTE) : null
 }

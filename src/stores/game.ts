@@ -130,7 +130,8 @@ function bid(value: number): void {
 function validateRound(): void {
   if (!isRoundValid(currentRound(requireGame()))) return
   act((game, round) => {
-    round.endedAt ??= new Date().toISOString()
+    // Dater une manche corrigée fausserait le rythme de la partie.
+    if (game.editing === null) round.endedAt ??= new Date().toISOString()
     game.editing = null
     game.phase = 'score'
   })
@@ -182,8 +183,8 @@ function resume(id: string, round: number): void {
   state.current = { ...(JSON.parse(JSON.stringify(game)) as Game), finishedAt: null, phase: 'play', editing: round }
 }
 
-/** La partie ouverte est-elle déjà dans l'historique, le temps d'une correction ? */
-const isCorrection = computed(() => state.history.some((g) => g.id === state.current?.id))
+/** La partie ouverte vient-elle de l'historique, sans nouvelle manche ? Dès qu'on la poursuit, c'est une partie comme une autre. */
+const isCorrection = computed(() => state.history.some((g) => g.id === state.current?.id && g.rounds.length === state.current.rounds.length))
 
 /** Vrai si remplacer la partie en cours ferait perdre des manches. */
 const wouldLoseGame = computed(() => !!state.current && !isCorrection.value)

@@ -15,6 +15,15 @@ const { isCorrection } = store
 const stopping = ref(false)
 const sheet = ref(false)
 
+/** Un double appui ne doit pas raccourcir la partie deux fois. */
+const DOUBLE_TAP_MS = 400
+let shortenedAt = -DOUBLE_TAP_MS
+function shorten() {
+  if (performance.now() - shortenedAt < DOUBLE_TAP_MS) return
+  shortenedAt = performance.now()
+  store.shorten()
+}
+
 const ranking = computed(() => standings(props.game))
 const last = computed(() => scoreRound(props.game.rounds.at(-1)!, props.game.settings))
 const left = computed(() => props.game.plan.length - props.game.rounds.length)
@@ -25,7 +34,7 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
 <template>
   <div v-if="left > 0 && !isCorrection" class="status">
     <p role="status">Encore {{ plural(left, 'manche') }}{{ end ? `, fin vers ${aboutTime(end)}` : '' }}</p>
-    <button v-if="left > 1" type="button" aria-label="Raccourcir : jouer une manche sur deux" @click="store.shorten()">Raccourcir</button>
+    <button v-if="left > 1" type="button" aria-label="Raccourcir : jouer une manche sur deux" @click="shorten">Raccourcir</button>
   </div>
   <div v-if="sheet" class="scroll list"><ScoreSheet :game="game" @correct="store.correctRound" /></div>
   <div v-else class="scroll list">
