@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { mergeGames, type Restored } from '../../backup'
-import { keyOf } from '../../domain/stats'
+import { keyOf, renameIn, renameInSnapshots } from '../../domain/stats'
 import type { Player } from '../../domain/types'
 import { useGameStore } from '../../stores/game'
 import {
@@ -233,6 +233,12 @@ function remove(id: string): void {
   state.history = state.history.filter((m) => m.id !== id)
 }
 
+/** À appeler par `renamePlayer` (src/players.ts), qui renomme dans tous les jeux à la fois. */
+function rename(from: string, to: string): void {
+  renameIn([state.current, ...state.history], from, to)
+  past.value = renameInSnapshots(past.value, from, to)
+}
+
 /** Ajoute le contenu d'une sauvegarde. Ce qui est sur le téléphone ne change pas. */
 function restore(saved: MindUpState): Restored {
   const isNew = !state.current && !state.history.length
@@ -251,7 +257,7 @@ const canUndo = computed(() => past.value.length > 0)
 export function useMindUpStore() {
   return {
     state, selected, saveFailed, canUndo, isCorrection, isLogged, isUntouched, canStop, wouldLoseMatch,
-    suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
+    suggestedPlayers, start, finish, stop, discard, resume, remove, rename, restore,
     act, undo, editEntry, pickObjective, startCount, backToSetup, countNext, decide, closeRound, correctRound, join, nextRound,
   }
 }
