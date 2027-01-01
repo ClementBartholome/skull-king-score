@@ -64,6 +64,11 @@ function closeLeave() {
   ignoreTaps()
 }
 
+function closePlayers() {
+  managing.value = false
+  heading.value?.focus()
+}
+
 function discard() {
   const { id } = game.value!
   const logged = store.isLogged.value
@@ -107,7 +112,7 @@ function discard() {
       @stop="showResult(store.stop())"
       @discard="discard"
     />
-    <PlayersScreen v-if="managing" @close="managing = false" />
+    <PlayersScreen v-if="managing" @close="closePlayers" />
   </main>
 </template>
 

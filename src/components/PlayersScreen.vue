@@ -45,10 +45,11 @@ function close() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </header>
+        <!-- Repérées par leur place : une carte renommée reste le même bouton et retrouve le focus. -->
         <section v-for="group in groups" :key="group.title">
           <h2>{{ group.title }}</h2>
           <div class="players">
-            <button v-for="p in group.players" :key="p.name" type="button" aria-haspopup="dialog" @click="openName = p.name">
+            <button v-for="(p, i) in group.players" :key="i" type="button" aria-haspopup="dialog" @click="openName = p.name">
               <PlayerCard :name="p.name" :color="p.color" :height="104" />
               <strong>{{ p.name }}</strong><small>{{ plural(p.wins, 'victoire') }}</small>
             </button>

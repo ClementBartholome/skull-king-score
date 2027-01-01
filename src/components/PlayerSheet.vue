@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import PlayerCard from './PlayerCard.vue'
 import { cleanName, MAX_NAME } from '../domain/stats'
 import { plural } from '../format'
-import { bringBack, isTaken, type KnownPlayer, mergeable, mergePlayers, ownerOf, updatePlayer } from '../players'
+import { bringBack, isTaken, type KnownPlayer, knownPlayers, mergeable, mergedColor, mergePlayers, ownerOf, updatePlayer } from '../players'
 import { PLAYER_COLORS, useGameStore } from '../stores/game'
 import { swallowTaps, useTapGuard } from '../tapGuard'
 
@@ -41,10 +41,12 @@ const name = ref(props.player.name)
 const color = ref(props.player.color)
 const clean = computed(() => cleanName(name.value))
 const taken = computed(() => isTaken(props.player.name, clean.value))
-const swapped = computed(() => (color.value === props.player.color ? undefined : ownerOf(color.value, props.player.name)))
+/** Relu une seule fois : la liste parcourt toutes les parties. */
+const known = computed(knownPlayers)
+const swapped = computed(() => (color.value === props.player.color ? undefined : ownerOf(color.value, props.player.name, known.value)))
 const colors = computed(() =>
   PLAYER_COLORS.map((value, i) => {
-    const owner = value === color.value ? undefined : value === props.player.color ? swapped.value : ownerOf(value, props.player.name)
+    const owner = value === color.value ? undefined : value === props.player.color ? swapped.value : ownerOf(value, props.player.name, known.value)
     return { value, owner: value === color.value ? clean.value : (owner?.name ?? ''), label: `${COLOR_NAMES[i]}${owner ? `, couleur de ${owner.name}` : ''}` }
   }),
 )
@@ -112,7 +114,7 @@ function restore() {
           <div class="sum">
             <span><PlayerCard :name="player.name" :color="player.color" :height="56" />{{ plural(player.games, 'partie') }}</span><b class="display">+</b>
             <span><PlayerCard :name="other.name" :color="other.color" :height="56" />{{ plural(other.games, 'partie') }}</span><b class="display">=</b>
-            <span><PlayerCard :name="other.name" :color="other.color" :height="56" />{{ plural(player.games + other.games, 'partie') }}</span>
+            <span><PlayerCard :name="other.name" :color="mergedColor(player, other)" :height="56" />{{ plural(player.games + other.games, 'partie') }}</span>
           </div>
           <p>Les parties de {{ player.name }} passent à {{ other.name }}. Une fusion ne se défait pas.</p>
         </template>

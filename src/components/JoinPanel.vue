@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { keyOf } from '../domain/stats'
 import type { Player } from '../domain/types'
 import { useGameStore } from '../stores/game'
@@ -16,6 +16,8 @@ const after = ref(props.players.length - 1)
 const sameName = (a: string, b: string) => keyOf(a) === keyOf(b)
 const seated = (candidate: string) => props.players.some((p) => sameName(p.name, candidate))
 const waiting = computed(() => store.state.crew.filter((p) => !seated(p.name)))
+// Un joueur modifié entre-temps depuis le menu : son ancien prénom recréerait un joueur.
+watch(() => store.state.crew.map((p) => p.name).join(), () => (name.value = ''))
 const label = computed(() => {
   if (!name.value.trim()) return 'Qui arrive ?'
   return seated(name.value) ? `${name.value.trim()} joue déjà` : `Faire entrer ${name.value.trim()}, à zéro`

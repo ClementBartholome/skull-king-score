@@ -52,8 +52,8 @@ function editEverywhere(change: (player: Player) => void): void {
 }
 
 /** Celui qui a déjà cette couleur, les habitués d'abord. */
-export const ownerOf = (color: string, except: string): KnownPlayer | undefined =>
-  knownPlayers().find((player) => player.color === color && !isPlayer(except)(player))
+export const ownerOf = (color: string, except: string, players = knownPlayers()): KnownPlayer | undefined =>
+  players.find((player) => player.color === color && !isPlayer(except)(player))
 
 /**
  * Change le prénom et la couleur d'un joueur partout, parties terminées comprises.
@@ -77,13 +77,18 @@ export function mergeable(name: string): KnownPlayer[] {
   return knownPlayers().filter((player) => !isPlayer(name)(player) && !met.has(keyOf(player.name)))
 }
 
+/** Couleur après une fusion : un ancien joueur a pu perdre la sienne depuis, celle d'un habitué est toujours à lui. */
+export const mergedColor = (from: KnownPlayer, into: KnownPlayer): string => (from.regular && !into.regular ? from.color : into.color)
+
 /** Donne à un joueur toutes les parties d'un autre, qui disparaît. Renvoie `false` s'ils ont joué ensemble. */
 export function mergePlayers(from: string, into: string): boolean {
+  const player = find(from)
   const target = mergeable(from).find(isPlayer(into))
-  if (!target) return false
-  const { name, color } = target
-  editEverywhere((player) => {
-    if (isPlayer(from)(player) || isPlayer(into)(player)) Object.assign(player, { name, color })
+  if (!player || !target) return false
+  const { name } = target
+  const color = mergedColor(player, target)
+  editEverywhere((seated) => {
+    if (isPlayer(from)(seated) || isPlayer(into)(seated)) Object.assign(seated, { name, color })
   })
   return true
 }

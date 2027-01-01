@@ -104,8 +104,11 @@ describe('réunir deux prénoms', () => {
   it('garde parmi les habitués celui qui reprend un ancien prénom', () => {
     playSkullKing('Zoé', 'Max')
     skullKing.removeFromCrew('Zoé')
+    // La couleur de Zoé est donnée à un autre depuis.
+    skullKing.addToCrew('Karim', colorOf('Zoé'))
+    const color = colorOf('Clemnt')
     mergePlayers('Clemnt', 'Zoé')
-    expect(knownPlayers().find((p) => p.name === 'Zoé')).toMatchObject({ regular: true, games: 1 })
+    expect(knownPlayers().find((p) => p.name === 'Zoé')).toMatchObject({ regular: true, games: 1, color })
   })
 })
 
