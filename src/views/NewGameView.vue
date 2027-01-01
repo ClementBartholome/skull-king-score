@@ -15,10 +15,7 @@ const router = useRouter()
 
 const settings = reactive<GameSettings>({ ...store.state.settings })
 // On repart de la dernière tablée : le plus souvent, ce sont les mêmes joueurs.
-const lastGame = store.state.current ?? store.state.history[0]
-const selected = ref<Player[]>(
-  (lastGame?.players ?? []).flatMap((p) => store.state.crew.find((known) => known.name === p.name) ?? []),
-)
+const selected = ref<Player[]>(store.suggestedPlayers())
 const newName = ref('')
 const confirming = ref(false)
 

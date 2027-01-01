@@ -95,3 +95,25 @@ describe('fin de partie et correction', () => {
     expect(totals(state.history[1]!)).toEqual([-10, -10, 10])
   })
 })
+
+describe("équipage proposé pour une nouvelle partie", () => {
+  const names = () => store.suggestedPlayers().map((p) => p.name)
+  beforeEach(() => ['Zoé', 'Léa', 'Hugo', 'Inès'].forEach(store.addToCrew))
+
+  it("reprend la dernière tablée, dans l'ordre, même si la partie a été supprimée", () => {
+    playRound(1, 0, 0)
+    store.remove(store.finish())
+    expect(names()).toEqual(['Léa', 'Hugo', 'Inès'])
+  })
+
+  it('oublie un joueur retiré de la liste', () => {
+    store.removeFromCrew('Hugo')
+    expect(names()).toEqual(['Léa', 'Inès'])
+  })
+
+  it('propose tous les joueurs connus quand aucune partie ne sert de modèle', () => {
+    state.current = null
+    state.lastTable = []
+    expect(names()).toEqual(['Zoé', 'Léa', 'Hugo', 'Inès'])
+  })
+})
