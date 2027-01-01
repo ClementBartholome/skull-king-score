@@ -220,6 +220,11 @@ const isCorrection = computed(() => state.history.some((m) => m.id === state.cur
 /** La partie ouverte a-t-elle déjà sa place dans l'historique ? */
 const isLogged = computed(() => state.history.some((m) => m.id === state.current?.id))
 
+/** Aucune carte comptée : supprimer la partie ne ferait rien perdre. */
+const isUntouched = computed(
+  () => state.current?.rounds.length === 1 && state.current.rounds[0]!.entries.every(({ cards, bonus, announced }) => !cards.length && !bonus && announced === null) && !isLogged.value,
+)
+
 /** Vrai si remplacer la partie en cours ferait perdre des manches. */
 const wouldLoseMatch = computed(() => !!state.current && !isCorrection.value)
 
@@ -231,7 +236,7 @@ const canUndo = computed(() => past.value.length > 0)
 
 export function useMindUpStore() {
   return {
-    state, selected, saveFailed, canUndo, isCorrection, isLogged, canStop, wouldLoseMatch,
+    state, selected, saveFailed, canUndo, isCorrection, isLogged, isUntouched, canStop, wouldLoseMatch,
     suggestedPlayers, start, finish, stop, discard, resume, remove,
     act, undo, editEntry, pickObjective, startCount, backToSetup, countNext, decide, closeRound, correctRound, join, nextRound,
   }

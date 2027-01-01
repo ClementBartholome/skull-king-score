@@ -9,6 +9,7 @@ import { completedRounds as mindUpCompleted, matchStandings } from '../games/min
 import { MAX_PLAYERS as MIND_UP_MAX, MIN_PLAYERS as MIND_UP_MIN, ROUND_COUNT } from '../games/mind-up/domain/scoring'
 import { useMindUpStore } from '../games/mind-up/store'
 import { useGameStore } from '../stores/game'
+import { useTapGuard } from '../tapGuard'
 
 interface Played {
   startedAt: string
@@ -21,6 +22,9 @@ interface Ranked {
 }
 
 const router = useRouter()
+// « Mettre en pause » mène ici : un double appui ne doit pas ouvrir une boîte ou le carnet.
+const { ignoreTaps, guard } = useTapGuard()
+ignoreTaps()
 const skullKingStore = useGameStore()
 const mindUpStore = useMindUpStore()
 const { state: skullKing } = skullKingStore
@@ -50,10 +54,16 @@ const mindUpTag = computed<[string, string]>(() => {
 })
 
 const games = computed(() => [
-  { name: 'Skull King', current: skullKing.current, last: skullKing.history[0], play: 'game', create: 'new', result: 'result', store: skullKingStore,
-    completed: skullKing.current ? completedRounds(skullKing.current).length : 0, ongoing: skullKing.current?.phase !== 'score' && skullKing.current?.editing === null },
-  { name: 'Mind Up', current: mindUp.current, last: mindUp.history[0], play: 'mind-up-match', create: 'mind-up-new', result: 'mind-up-result', store: mindUpStore,
-    completed: mindUp.current ? mindUpCompleted(mindUp.current).length : 0, ongoing: mindUp.current?.phase !== 'ranking' && mindUp.current?.editing === null },
+  {
+    name: 'Skull King', last: skullKing.history[0], play: 'game', create: 'new', result: 'result', store: skullKingStore, current: skullKing.current,
+    completed: skullKing.current ? completedRounds(skullKing.current).length : 0,
+    ongoing: skullKing.current?.phase !== 'score' && skullKing.current?.editing === null,
+  },
+  {
+    name: 'Mind Up', last: mindUp.history[0], play: 'mind-up-match', create: 'mind-up-new', result: 'mind-up-result', store: mindUpStore, current: mindUp.current,
+    completed: mindUp.current ? mindUpCompleted(mindUp.current).length : 0,
+    ongoing: mindUp.current?.phase !== 'ranking' && mindUp.current?.editing === null,
+  },
 ])
 
 /** Le bouton du bas reprend la partie la plus récente, ou relance le dernier jeu joué. */
@@ -68,7 +78,7 @@ const main = computed(() => {
 
 /** Partie que l'on arrête depuis l'accueil, sans la rouvrir. */
 const leavingName = ref<string | null>(null)
-const leaving = computed(() => games.value.find((g) => g.name === leavingName.value))
+const leaving = computed(() => games.value.find((g) => g.name === leavingName.value && g.current))
 const playing = computed(() => games.value.filter((g) => g.current))
 
 function stop() {
@@ -77,12 +87,16 @@ function stop() {
 }
 function discard() {
   leaving.value!.store.discard()
+  closeLeave()
+}
+function closeLeave() {
   leavingName.value = null
+  ignoreTaps()
 }
 </script>
 
 <template>
-  <main class="screen">
+  <main class="screen" @click.capture="guard">
     <div class="scroll room">
       <h1>À quoi on joue ?</h1>
       <div class="case">
@@ -112,8 +126,9 @@ function discard() {
       :completed="leaving.completed"
       :ongoing="leaving.ongoing"
       :can-stop="leaving.store.canStop.value"
+      :untouched="leaving.store.isUntouched.value"
       :logged="leaving.store.isLogged.value"
-      @close="leavingName = null"
+      @close="closeLeave"
       @stop="stop"
       @discard="discard"
     />

@@ -224,6 +224,9 @@ const isCorrection = computed(() => state.history.some((g) => g.id === state.cur
 /** La partie ouverte a-t-elle déjà sa place dans l'historique ? */
 const isLogged = computed(() => state.history.some((g) => g.id === state.current?.id))
 
+/** Les cartes viennent d'être distribuées : supprimer la partie ne ferait rien perdre. */
+const isUntouched = computed(() => state.current?.rounds.length === 1 && state.current.phase === 'bids' && !isLogged.value)
+
 /** Vrai si remplacer la partie en cours ferait perdre des manches. */
 const wouldLoseGame = computed(() => !!state.current && !isCorrection.value)
 
@@ -235,7 +238,7 @@ const canUndo = computed(() => past.value.length > 0)
 
 export function useGameStore() {
   return {
-    state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, canStop,
+    state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, isUntouched, canStop,
     addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove,
     act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }

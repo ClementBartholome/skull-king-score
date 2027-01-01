@@ -92,6 +92,7 @@ function discard() {
       :completed="completedRounds(match).length"
       :ongoing="match.phase !== 'ranking' && match.editing === null"
       :can-stop="store.canStop.value"
+      :untouched="store.isUntouched.value"
       :logged="store.isLogged.value"
       @close="closeLeave"
       @pause="router.push({ name: 'home' })"
