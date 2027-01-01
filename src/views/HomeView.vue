@@ -102,7 +102,7 @@ function closeLeave() {
       <div class="case">
         <div class="shelf boxes">
           <GameBox name="Skull King" art="skullking" game="skull-king" players="2 à 10 joueurs" :tag="skullKingTag" :playing="!!skullKing.current" :to="{ name: skullKing.current ? 'game' : 'new' }" />
-          <GameBox name="Mind Up" art="mentaliste" game="mind-up" :players="`${MIND_UP_MIN} à ${MIND_UP_MAX} joueurs`" :tag="mindUpTag" :playing="!!mindUp.current" :to="{ name: mindUp.current ? 'mind-up-match' : 'mind-up-new' }" />
+          <GameBox name="Mind Up" art="fleches" game="mind-up" :players="`${MIND_UP_MIN} à ${MIND_UP_MAX} joueurs`" :tag="mindUpTag" :playing="!!mindUp.current" :to="{ name: mindUp.current ? 'mind-up-match' : 'mind-up-new' }" />
         </div>
         <div class="plank" />
         <div class="shelf things">
