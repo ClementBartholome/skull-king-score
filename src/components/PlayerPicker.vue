@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import PlayerCard from './PlayerCard.vue'
 import type { Player } from '../domain/types'
 import { useGameStore } from '../stores/game'
 
@@ -45,7 +46,7 @@ function addPlayer() {
     <p v-if="reordering" class="hint" role="status">Touchez les prénoms dans l'ordre de la table.</p>
     <div v-if="selected.length" class="chips">
       <button v-for="(player, i) in selected" :key="player.name" type="button" class="chip paper" :aria-label="`Retirer ${player.name}`" @click="selected.splice(i, 1)">
-        <span class="swatch" :style="{ background: player.color }" />{{ player.name }}
+        <PlayerCard :name="player.name" :color="player.color" :height="28" />{{ player.name }}
       </button>
     </div>
     <div v-if="benched.length && !full" class="chips">
@@ -83,10 +84,6 @@ function addPlayer() {
   border-radius: 9px;
   font-weight: 700;
   overflow-wrap: anywhere;
-}
-.chip .swatch {
-  width: 10px;
-  height: 26px;
 }
 .bench {
   background: var(--felt-light);

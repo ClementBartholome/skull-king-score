@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import PlayerCard from '../../../components/PlayerCard.vue'
 import { points, signed } from '../../../format'
 import { addCard, type Match, nextToCount, questions, removeCard } from '../domain/match'
 import { CARDS_PER_COLOR, columnsOf, countOf, objectiveById, objectiveStatus } from '../domain/objectives'
@@ -147,7 +148,7 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
         <h2>Qui remplit cet objectif ?</h2>
         <div class="chips">
           <button v-for="player in players" :key="player" type="button" :aria-pressed="answers[id]?.includes(player) ?? false" @click="toggleAnswer(id, player)">
-            <span class="swatch" :style="{ background: match.players[player]!.color }" />{{ match.players[player]!.name }}
+            <PlayerCard :name="match.players[player]!.name" :color="match.players[player]!.color" :height="28" />{{ match.players[player]!.name }}
           </button>
         </div>
       </section>
@@ -162,8 +163,8 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
   <template v-else>
     <div class="count">
       <div class="tabs" :style="{ gridTemplateColumns: `repeat(${present.length}, minmax(0, 1fr))` }">
-        <button v-for="{ player, i } in present" :key="i" type="button" :aria-pressed="i === selected" :aria-label="`Compter ${player.name}, ${label(i)}`" :style="{ borderTopColor: player.color }" @click="select(i)">
-          <span>{{ player.name }}</span><strong class="display">{{ label(i) }}</strong>
+        <button v-for="{ player, i } in present" :key="i" type="button" :aria-pressed="i === selected" :aria-label="`Compter ${player.name}, ${label(i)}`" @click="select(i)">
+          <span>{{ player.name }}</span><strong class="display"><PlayerCard :name="player.name" :color="player.color" :height="24" />{{ label(i) }}</strong>
         </button>
       </div>
 
@@ -254,10 +255,14 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
   align-items: center;
   justify-content: center;
   height: 54px;
-  border-top: 5px solid;
   border-radius: 10px;
   background: var(--felt-deep);
   line-height: 1.15;
+}
+/* Sur fond sombre, le bord s'éclaircit : sinon les cartes foncées disparaissent. */
+.tabs button[aria-pressed='false'],
+.chips button[aria-pressed='false'] {
+  --card-edge: #fffdf8;
 }
 .tabs button[aria-pressed='true'] {
   background: var(--card);
@@ -273,6 +278,9 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
   white-space: nowrap;
 }
 .tabs strong {
+  display: flex;
+  align-items: center;
+  gap: 3px;
   font-size: 18px;
 }
 .objective {
@@ -497,10 +505,6 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
 .chips button[aria-pressed='true'] {
   background: var(--gold);
   color: var(--ink);
-}
-.chips .swatch {
-  width: 10px;
-  height: 26px;
 }
 /* Petit écran : les symboles suffisent à reconnaître les couleurs. */
 @media (max-height: 700px) {

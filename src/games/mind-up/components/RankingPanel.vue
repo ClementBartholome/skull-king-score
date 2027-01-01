@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import PlayerCard from '../../../components/PlayerCard.vue'
 import ArtImage from '../../../components/ArtImage.vue'
 import JoinPanel from '../../../components/JoinPanel.vue'
 import { useRankingReveal } from '../../../components/useRankingReveal'
@@ -56,7 +57,7 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
   <TransitionGroup v-else tag="div" name="rank" class="scroll list">
     <div v-for="{ index, rank, total } in ranking" :key="match.players[index]!.name" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
-      <span class="swatch" :style="{ background: match.players[index]!.color }" />
+      <PlayerCard :name="match.players[index]!.name" :color="match.players[index]!.color" />
       <span class="who">
         <strong><span class="name">{{ match.players[index]!.name }}</span><span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
         <small>{{ detail(index) }}</small>

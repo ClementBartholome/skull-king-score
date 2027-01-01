@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import PlayerCard from '../components/PlayerCard.vue'
 import ArtImage from '../components/ArtImage.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { standings } from '../domain/scoring'
@@ -93,7 +94,7 @@ const games = computed(() => {
         <section v-if="filter === 'all'" class="wins">
           <h2>Parties gagnées</h2>
           <p v-for="p in wins" :key="p.name">
-            <span class="swatch" :style="{ background: colorOf(p.name) }" /><strong>{{ p.name }}</strong>
+            <PlayerCard :name="p.name" :color="colorOf(p.name)" :height="30" /><strong>{{ p.name }}</strong>
             <span class="stack" aria-hidden="true">
               <span v-if="p.skullKing" class="skull-king" :style="{ width: `${(100 * p.skullKing) / mostWins}%` }" />
               <span v-if="p.mindUp" class="mind-up" :style="{ width: `${(100 * p.mindUp) / mostWins}%` }" />
@@ -104,14 +105,14 @@ const games = computed(() => {
         </section>
         <template v-else-if="filter === 'skull-king'">
           <section v-for="s in skullKingPlayers" :key="s.name" class="player">
-            <p class="line"><span class="swatch" :style="{ background: colorOf(s.name) }" /><strong class="name">{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
+            <p class="line"><PlayerCard :name="s.name" :color="colorOf(s.name)" :height="30" /><strong class="name">{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
             <div class="bar" aria-hidden="true"><div :style="{ width: `${percent(s.bidsMade, s.bids)}%` }" /></div>
             <p class="detail">{{ percent(s.bidsMade, s.bids) }} % de paris tenus, {{ plural(s.games, 'partie') }}, record {{ points(s.best) }}</p>
           </section>
         </template>
         <template v-else>
           <section v-for="s in mindUpPlayers" :key="s.name" class="player">
-            <p class="line"><span class="swatch" :style="{ background: colorOf(s.name) }" /><strong class="name">{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
+            <p class="line"><PlayerCard :name="s.name" :color="colorOf(s.name)" :height="30" /><strong class="name">{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
             <p class="detail">{{ plural(s.games, 'partie') }}, record {{ points(s.best) }}</p>
           </section>
         </template>
@@ -179,10 +180,6 @@ header p,
   align-items: center;
   gap: 8px;
   font-size: 17px;
-}
-.page .swatch {
-  width: 10px;
-  height: 26px;
 }
 .line .name {
   flex: 1;

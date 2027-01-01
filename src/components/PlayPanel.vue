@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import PlayerCard from './PlayerCard.vue'
 import { bonusCap, canAddLoot, canUseHarry, changeTricks, cycleBonus, lootCount, presentCount, removeLoot } from '../domain/round'
 import { BONUS_RULES, hasGhost, LOOT_POINTS, maxDestroyed } from '../domain/rules'
 import { isRoundValid, scoreRound, trickGap } from '../domain/scoring'
@@ -146,7 +147,7 @@ function destroy() {
     <template v-for="(player, i) in game.players" :key="i">
       <div v-if="!round.entries[i]!.absent" :data-player="i" class="row paper" :class="{ selected: selected === i }">
         <button type="button" class="who" :aria-expanded="selected === i" :aria-label="`Bonus de ${player.name}, ${caption(i)}`" @click="toggle(i)">
-          <span class="swatch" :style="{ background: player.color }" />
+          <PlayerCard :name="player.name" :color="player.color" :height="34" />
           <span>
             <strong>{{ player.name }}</strong>
             <small :class="{ changed: round.entries[i]!.harry }">{{ caption(i) }}</small>

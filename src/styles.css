@@ -251,13 +251,6 @@ button.btn.quiet:not(:disabled):active {
   border-radius: 12px;
 }
 
-.swatch {
-  flex: none;
-  width: 12px;
-  height: 34px;
-  border-radius: 4px;
-}
-
 /* Ligne d'information au-dessus d'une liste, avec ses actions à droite. */
 .status {
   display: flex;

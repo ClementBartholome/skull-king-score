@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import PlayerCard from './PlayerCard.vue'
 import { completedRounds, scoreRound, totals } from '../domain/scoring'
 import type { Game } from '../domain/types'
 import { plural, points } from '../format'
@@ -17,7 +18,7 @@ const sums = computed(() => totals(props.game))
       <thead>
         <tr>
           <td class="round"></td>
-          <th v-for="(player, i) in game.players" :key="i" scope="col"><i :style="{ background: player.color }" />{{ player.name }}</th>
+          <th v-for="(player, i) in game.players" :key="i" scope="col"><PlayerCard :name="player.name" :color="player.color" :height="24" />{{ player.name }}</th>
         </tr>
       </thead>
       <tbody>
@@ -62,12 +63,8 @@ thead th {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-thead i {
-  display: block;
-  width: 20px;
-  height: 6px;
-  margin: 0 auto 4px;
-  border-radius: 3px;
+thead .player-card {
+  margin: 0 auto 3px;
 }
 /* La colonne des manches reste en place quand une grande tablée fait défiler les autres. */
 .round {
