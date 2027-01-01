@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { createRound, setBid } from '../domain/round'
-import { cardsPerRound } from '../domain/rules'
+import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
 import { loadState, parseState, saveState, STORAGE_KEY } from './storage'
@@ -77,8 +77,17 @@ function removeFromCrew(name: string): void {
   state.crew = state.crew.filter((p) => p.name !== name)
 }
 
+/** Joueurs à proposer pour une nouvelle partie : la dernière tablée, sinon tous les joueurs connus. */
+function suggestedPlayers(): Player[] {
+  const game = state.current ?? state.history[0]
+  const names = state.lastTable.length ? state.lastTable : (game?.players.map((p) => p.name) ?? [])
+  const known = names.flatMap((name) => state.crew.find((p) => p.name === name) ?? [])
+  return (known.length ? known : state.crew).slice(0, MAX_PLAYERS)
+}
+
 function start(players: Player[], settings: GameSettings): void {
   state.settings = { ...settings }
+  state.lastTable = players.map((p) => p.name)
   past.value = []
   selected.value = 0
   state.current = {
@@ -158,6 +167,6 @@ const canUndo = computed(() => past.value.length > 0)
 
 export function useGameStore() {
   return {
-    state, schedule, selected, saveFailed, canUndo, wouldLoseGame, act, undo, setBonusOnMiss, addToCrew, removeFromCrew, start, goTo, bid, validateRound, nextRound, finish, resume, remove,
+    state, schedule, selected, saveFailed, canUndo, wouldLoseGame, act, undo, setBonusOnMiss, addToCrew, removeFromCrew, suggestedPlayers, start, goTo, bid, validateRound, nextRound, finish, resume, remove,
   }
 }

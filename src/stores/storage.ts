@@ -8,6 +8,8 @@ export interface AppState {
   history: Game[]
   /** Les joueurs déjà connus, pour ne pas ressaisir les prénoms. */
   crew: Player[]
+  /** Prénoms de la dernière tablée, dans l'ordre. Gardés à part pour survivre à la suppression de la partie. */
+  lastTable: string[]
   settings: GameSettings
 }
 
@@ -15,6 +17,7 @@ export const defaultState = (): AppState => ({
   current: null,
   history: [],
   crew: [],
+  lastTable: [],
   settings: {
     scoring: 'skull-king',
     bonusOnMiss: false,
@@ -83,6 +86,7 @@ export function parseState(raw: string | null): AppState {
       current: isGame(saved.current) ? saved.current : null,
       history: Array.isArray(saved.history) ? saved.history.filter(isGame) : [],
       crew: Array.isArray(saved.crew) ? saved.crew.filter(isPlayer) : [],
+      lastTable: Array.isArray(saved.lastTable) ? saved.lastTable.filter((name) => typeof name === 'string') : [],
       settings: cleanSettings(saved.settings, state.settings),
     }
   } catch {
