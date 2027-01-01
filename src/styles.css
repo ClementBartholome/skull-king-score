@@ -1,0 +1,213 @@
+/* Version fournie ici plutôt que par npm : elle garde les chiffres alignés (lnum), plus lisibles pour des scores. */
+@font-face {
+  font-family: 'Zilla Slab';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/zilla-slab-700.woff2') format('woff2');
+}
+
+:root {
+  --felt: #0d5347;
+  --felt-deep: #08362e;
+  --felt-light: #1d5b4f;
+  --card: #fffdf8;
+  --ink: #16231f;
+  --muted: #52635d;
+  --soft: #cfe6df;
+  --gold: #ffc94a;
+  --red: #c62f22;
+  --bad: #a3281c;
+  --good: #0d6b59;
+  --display: 'Zilla Slab', Rockwell, Georgia, serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--felt);
+  color: #fff;
+  font: 500 16px/1.4 Figtree, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+/* Sur un élément à part : le minifieur replace « font » après cette propriété, ce qui l'annulerait dans body. */
+#app {
+  font-variant-numeric: lining-nums;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+.display {
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+h1 {
+  font-size: 32px;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+img {
+  display: block;
+  flex: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+button,
+a {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:not(:disabled):active,
+a.btn:active {
+  transform: scale(0.97);
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Un écran : contenu qui défile, puis barre d'action sous le pouce. */
+.screen {
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.dock {
+  background: var(--felt-deep);
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 18px;
+  border-radius: 27px;
+  background: var(--felt-light);
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn.primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.btn:disabled {
+  background: var(--felt-light);
+  color: var(--soft);
+}
+
+.btn.quiet {
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--felt-deep);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #fff;
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+}
+
+.icon-btn[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.paper {
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+}
+
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 34px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
