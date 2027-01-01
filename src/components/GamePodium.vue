@@ -7,6 +7,8 @@ import type { ArtName } from './art'
 /** `art` : l'illustration du vainqueur, propre à chaque jeu. */
 const props = defineProps<{ ranking: { index: number; rank: number; name: string; total: number }[]; art: ArtName }>()
 const podium = computed(() => props.ranking.slice(0, 3))
+/** Un prénom long rétrécit pour tenir sur la carte du vainqueur. */
+const winnerSize = (name: string): string => `${Math.min(32, Math.max(18, Math.floor(200 / name.length)))}px`
 </script>
 
 <template>
@@ -14,7 +16,7 @@ const podium = computed(() => props.ranking.slice(0, 3))
     <li v-for="(s, i) in podium" :key="s.index" :class="['place', `place-${i + 1}`]">
       <span class="rank display">{{ s.rank }}</span>
       <ArtImage v-if="i === 0" :name="art" :size="124" class="hat" />
-      <span><strong class="display">{{ s.name }}</strong><b>{{ points(s.total) }} pts</b></span>
+      <span><strong class="display" :style="i === 0 && { fontSize: winnerSize(s.name) }">{{ s.name }}</strong><b>{{ points(s.total) }} pts</b></span>
     </li>
   </ol>
   <ul v-if="ranking.length > 3" class="others">
@@ -80,9 +82,6 @@ ul {
 .place-1 .rank {
   font-size: 54px;
   line-height: 1;
-}
-.place-1 strong {
-  font-size: 32px;
 }
 .place-1 b {
   font-size: 20px;

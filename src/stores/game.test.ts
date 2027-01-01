@@ -147,6 +147,39 @@ describe('fin de partie et correction', () => {
     expect([state.current, state.history.map((g) => g.id)]).toEqual([null, [id]])
   })
 
+  it('termine en pleine manche sans compter celle qui est commencée', () => {
+    expect(store.canStop.value).toBe(false)
+    playRound(1, 0, 0)
+    store.nextRound()
+    store.bid(2)
+    expect(store.canStop.value).toBe(true)
+    const id = store.stop()
+    expect(state.current).toBeNull()
+    expect(state.history).toMatchObject([{ id, phase: 'score', rounds: { length: 1 } }])
+    expect(totals(state.history[0]!)).toEqual([20, 10, 10])
+  })
+
+  it('ne termine pas sur une manche corrigée incohérente', () => {
+    playRound(1, 0, 0)
+    store.correctRound(0)
+    expect(store.canStop.value).toBe(true)
+    store.act((_, round) => changeTricks(round, 0, -1))
+    expect(store.canStop.value).toBe(false)
+  })
+
+  it("abandonne une partie, mais laisse dans l'historique celle qui y était déjà", () => {
+    playRound(1, 0, 0)
+    store.discard()
+    expect([state.current, state.history]).toEqual([null, []])
+    store.start(players, state.settings)
+    playRound(1, 0, 0)
+    store.resume(store.finish(), 0)
+    store.act((_, round) => changeTricks(round, 0, -1))
+    expect(store.isLogged.value).toBe(true)
+    store.discard()
+    expect(totals(state.history[0]!)).toEqual([20, 10, 10])
+  })
+
   it("garde l'original tant que la correction n'est pas validée", () => {
     playRound(1, 0, 0)
     const id = store.finish()

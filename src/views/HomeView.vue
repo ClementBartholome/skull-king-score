@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import ArtImage from '../components/ArtImage.vue'
 import GameBox from '../components/GameBox.vue'
-import { standings } from '../domain/scoring'
-import { matchStandings } from '../games/mind-up/domain/match'
+import LeavePanel from '../components/LeavePanel.vue'
+import { completedRounds, standings } from '../domain/scoring'
+import { completedRounds as mindUpCompleted, matchStandings } from '../games/mind-up/domain/match'
 import { MAX_PLAYERS as MIND_UP_MAX, MIN_PLAYERS as MIND_UP_MIN, ROUND_COUNT } from '../games/mind-up/domain/scoring'
 import { useMindUpStore } from '../games/mind-up/store'
 import { useGameStore } from '../stores/game'
+import { useTapGuard } from '../tapGuard'
 
 interface Played {
   startedAt: string
@@ -18,8 +21,14 @@ interface Ranked {
   rank: number
 }
 
-const { state: skullKing } = useGameStore()
-const { state: mindUp } = useMindUpStore()
+const router = useRouter()
+// « Mettre en pause » mène ici : un double appui ne doit pas ouvrir une boîte ou le carnet.
+const { ignoreTaps, guard } = useTapGuard()
+ignoreTaps()
+const skullKingStore = useGameStore()
+const mindUpStore = useMindUpStore()
+const { state: skullKing } = skullKingStore
+const { state: mindUp } = mindUpStore
 
 /** « Léa mène » ou « Léa a gagné », sans départager les ex æquo. */
 function leader(game: Played, ranking: Ranked[], verb: string): string {
@@ -45,8 +54,16 @@ const mindUpTag = computed<[string, string]>(() => {
 })
 
 const games = computed(() => [
-  { name: 'Skull King', current: skullKing.current, last: skullKing.history[0], play: 'game', create: 'new' },
-  { name: 'Mind Up', current: mindUp.current, last: mindUp.history[0], play: 'mind-up-match', create: 'mind-up-new' },
+  {
+    name: 'Skull King', last: skullKing.history[0], play: 'game', create: 'new', result: 'result', store: skullKingStore, current: skullKing.current,
+    completed: skullKing.current ? completedRounds(skullKing.current).length : 0,
+    ongoing: skullKing.current?.phase !== 'score' && skullKing.current?.editing === null,
+  },
+  {
+    name: 'Mind Up', last: mindUp.history[0], play: 'mind-up-match', create: 'mind-up-new', result: 'mind-up-result', store: mindUpStore, current: mindUp.current,
+    completed: mindUp.current ? mindUpCompleted(mindUp.current).length : 0,
+    ongoing: mindUp.current?.phase !== 'ranking' && mindUp.current?.editing === null,
+  },
 ])
 
 /** Le bouton du bas reprend la partie la plus récente, ou relance le dernier jeu joué. */
@@ -59,15 +76,27 @@ const main = computed(() => {
   return last ? { text: `Rejouer à ${last.name}`, to: last.create } : null
 })
 
-/** La boîte d'une partie en cours la reprend : il faut un autre chemin pour en commencer une nouvelle. */
-const restarts = computed(() => {
-  const playing = games.value.filter((g) => g.current)
-  return playing.map(({ name, create }) => ({ text: playing.length > 1 ? `Nouveau ${name}` : `Nouvelle partie de ${name}`, to: create }))
-})
+/** Partie que l'on arrête depuis l'accueil, sans la rouvrir. */
+const leavingName = ref<string | null>(null)
+const leaving = computed(() => games.value.find((g) => g.name === leavingName.value && g.current))
+const playing = computed(() => games.value.filter((g) => g.current))
+
+function stop() {
+  const { store, result } = leaving.value!
+  router.push({ name: result, params: { id: store.stop() } })
+}
+function discard() {
+  leaving.value!.store.discard()
+  closeLeave()
+}
+function closeLeave() {
+  leavingName.value = null
+  ignoreTaps()
+}
 </script>
 
 <template>
-  <main class="screen">
+  <main class="screen" @click.capture="guard">
     <div class="scroll room">
       <h1>À quoi on joue ?</h1>
       <div class="case">
@@ -87,10 +116,22 @@ const restarts = computed(() => {
     </div>
     <nav v-if="main" class="dock">
       <RouterLink class="btn primary" :to="{ name: main.to }">{{ main.text }}</RouterLink>
-      <div v-if="restarts.length" :class="{ two: restarts.length > 1 }">
-        <RouterLink v-for="link in restarts" :key="link.to" class="btn quiet" :to="{ name: link.to }">{{ link.text }}</RouterLink>
+      <div v-if="playing.length" :class="{ two: playing.length > 1 }">
+        <button v-for="game in playing" :key="game.name" type="button" class="btn quiet" aria-haspopup="dialog" @click="leavingName = game.name">Arrêter {{ playing.length > 1 ? game.name : 'la partie' }}</button>
       </div>
     </nav>
+    <LeavePanel
+      v-if="leaving"
+      :title="`Arrêter la partie de ${leaving.name} ?`"
+      :completed="leaving.completed"
+      :ongoing="leaving.ongoing"
+      :can-stop="leaving.store.canStop.value"
+      :untouched="leaving.store.isUntouched.value"
+      :logged="leaving.store.isLogged.value"
+      @close="closeLeave"
+      @stop="stop"
+      @discard="discard"
+    />
   </main>
 </template>
 

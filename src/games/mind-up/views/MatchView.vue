@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import LeavePanel from '../../../components/LeavePanel.vue'
 import { plural } from '../../../format'
+import { useTapGuard } from '../../../tapGuard'
 import { useWakeLock } from '../../../wakeLock'
 import CountPanel from '../components/CountPanel.vue'
 import ObjectivesPanel from '../components/ObjectivesPanel.vue'
 import RankingPanel from '../components/RankingPanel.vue'
 import SetupPanel from '../components/SetupPanel.vue'
-import { activeIndex, isLastRound, matchStandings } from '../domain/match'
+import { activeIndex, completedRounds, isLastRound, matchStandings } from '../domain/match'
 import { handSize, ROUND_COUNT } from '../domain/scoring'
 import { useMindUpStore } from '../store'
 
 const store = useMindUpStore()
 const router = useRouter()
 const objectives = ref(false)
+const leaving = ref(false)
 useWakeLock()
 
 const match = computed(() => store.state.current)
@@ -33,38 +36,42 @@ const subtitle = computed(() =>
   match.value?.phase === 'ranking' ? `Après ${plural(index.value + 1, 'manche')} sur ${ROUND_COUNT}` : `Manche ${index.value + 1} sur ${ROUND_COUNT}, ${plural(handSize(index.value), 'carte')}`,
 )
 
-const DOUBLE_TAP_MS = 400
 const heading = ref<HTMLElement>()
-let ignoreTapsUntil = 0
-const ignoreDoubleTap = () => (ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS)
+const { ignoreTaps, guard } = useTapGuard()
 
 watch(
   () => match.value?.phase,
   async () => {
     objectives.value = false
-    ignoreDoubleTap()
+    ignoreTaps()
     await nextTick()
     heading.value?.focus()
   },
 )
 
-/** Au changement d'étape, le second appui d'un double appui tomberait sur un bouton du nouvel écran. */
-function guard(event: MouseEvent) {
-  if (performance.now() < ignoreTapsUntil) {
-    event.stopPropagation()
-    event.preventDefault()
-  }
+const showResult = (id: string) => router.replace({ name: 'mind-up-result', params: { id } })
+const finish = () => showResult(store.finish())
+
+function closeLeave() {
+  leaving.value = false
+  ignoreTaps()
 }
 
-function finish() {
-  router.replace({ name: 'mind-up-result', params: { id: store.finish() } })
+function discard() {
+  const { id } = match.value!
+  const logged = store.isLogged.value
+  store.discard()
+  if (logged) showResult(id)
+  else router.replace({ name: 'home' })
 }
 </script>
 
 <template>
   <main v-if="match && round" class="screen" @click.capture="guard">
     <header>
-      <RouterLink class="cards paper display" :to="{ name: 'home' }" aria-label="Retour à l'accueil">{{ handSize(index) }}</RouterLink>
+      <button type="button" class="icon-btn" aria-label="Quitter la partie" aria-haspopup="dialog" @click="leaving = true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
       <div class="titles">
         <h1 ref="heading" tabindex="-1">{{ title }}</h1>
         <p>{{ subtitle }}</p>
@@ -77,7 +84,21 @@ function finish() {
     <ObjectivesPanel v-if="objectives" :match="match" :round="round" @close="objectives = false" />
     <SetupPanel v-else-if="match.phase === 'setup'" :match="match" :round="round" :index="index" @objectives="objectives = true" />
     <CountPanel v-else-if="match.phase === 'count'" :key="index" :match="match" :round="round" :index="index" />
-    <RankingPanel v-else :match="match" @finish="finish" @moved="ignoreDoubleTap" />
+    <RankingPanel v-else :match="match" @finish="finish" @leave="leaving = true" @moved="ignoreTaps" />
+    <LeavePanel
+      v-if="leaving"
+      title="Quitter la partie ?"
+      can-pause
+      :completed="completedRounds(match).length"
+      :ongoing="match.phase !== 'ranking' && match.editing === null"
+      :can-stop="store.canStop.value"
+      :untouched="store.isUntouched.value"
+      :logged="store.isLogged.value"
+      @close="closeLeave"
+      @pause="router.push({ name: 'home' })"
+      @stop="showResult(store.stop())"
+      @discard="discard"
+    />
   </main>
 </template>
 
@@ -88,19 +109,6 @@ header {
   align-items: center;
   gap: 12px;
   padding: 14px 16px 10px;
-}
-.cards {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 50px;
-  border-radius: 6px;
-  color: var(--bad);
-  font-size: 28px;
-  text-decoration: none;
-  box-shadow: 0 2px 0 var(--felt-deep);
 }
 .titles {
   flex: 1;

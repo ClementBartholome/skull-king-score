@@ -11,10 +11,9 @@ import JoinPanel from './JoinPanel.vue'
 import ScoreSheet from './ScoreSheet.vue'
 
 const props = defineProps<{ game: Game }>()
-const emit = defineEmits<{ finish: []; moved: [] }>()
+const emit = defineEmits<{ finish: []; leave: []; moved: [] }>()
 const store = useGameStore()
 const { isCorrection } = store
-const stopping = ref(false)
 const sheet = ref(false)
 const joining = ref(false)
 const joinButton = ref<HTMLElement>()
@@ -58,16 +57,11 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
     <button v-else-if="nextCards" type="button" class="btn primary" @click="store.nextRound()">Manche {{ game.rounds.length + 1 }}, {{ plural(nextCards, 'carte') }}</button>
     <button v-else type="button" class="btn primary" @click="$emit('finish')">Couronner le capitaine</button>
-    <!-- La confirmation change de côté, pour qu'un double appui n'arrête pas la partie. -->
-    <div v-if="stopping" class="two">
-      <button type="button" class="btn quiet" @click="$emit('finish')">Oui, arrêter ici</button>
-      <button type="button" class="btn quiet" @click="stopping = false">Non, continuer</button>
-    </div>
-    <div v-else class="actions">
+    <div class="actions">
       <button type="button" class="btn quiet" @click="store.correctRound(game.rounds.length - 1)">Corriger</button>
       <button type="button" class="btn quiet" :aria-pressed="sheet" @click="sheet = !sheet">{{ sheet ? 'Classement' : 'Feuille de score' }}</button>
       <button v-if="nextCards && isCorrection" type="button" class="btn quiet" @click="store.nextRound()">Continuer</button>
-      <button v-else-if="nextCards" type="button" class="btn quiet" @click="stopping = true">Arrêter ici</button>
+      <button v-else-if="nextCards" type="button" class="btn quiet" @click="$emit('leave')">Arrêter ici</button>
     </div>
   </div>
 </template>

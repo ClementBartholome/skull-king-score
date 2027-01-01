@@ -53,6 +53,30 @@ describe('partie de Mind Up', () => {
     expect(store.state).toMatchObject({ current: null, history: [{ id }] })
   })
 
+  it('termine en pleine manche sans compter celle qui est commencée', () => {
+    expect(store.canStop.value).toBe(false)
+    play(10, 20, 30)
+    store.nextRound()
+    expect(store.canStop.value).toBe(true)
+    const id = store.stop()
+    expect(store.state).toMatchObject({ current: null, history: [{ id, phase: 'ranking', rounds: { length: 1 } }] })
+  })
+
+  it('distingue une partie à peine distribuée, même en revenant aux objectifs', () => {
+    store.act((_, round) => (round.order = [1, 2, 3, 4, 5]))
+    expect(store.isUntouched.value).toBe(true)
+    store.startCount()
+    store.editEntry((entry) => (entry.announced = 12))
+    store.backToSetup()
+    expect(store.isUntouched.value).toBe(false)
+  })
+
+  it('abandonne une partie sans la ranger', () => {
+    play(10, 20, 30)
+    store.discard()
+    expect(store.state).toMatchObject({ current: null, history: [] })
+  })
+
   it('annule geste par geste, joueur compté compris', () => {
     store.act((_, round) => (round.order = [1, 2, 3, 4, 5]))
     store.startCount()
