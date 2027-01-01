@@ -1,6 +1,7 @@
-import type { Game, GameSettings, Player } from '../domain/types'
+import { MAX_CARDS, MAX_PLAYERS, MIN_PLAYERS } from '../domain/rules'
+import type { Game, GameSettings, Player, Round } from '../domain/types'
 
-const KEY = 'skull-king-score:v1'
+export const STORAGE_KEY = 'skull-king-score:v1'
 
 export interface AppState {
   current: Game | null
@@ -25,9 +26,51 @@ export const defaultState = (): AppState => ({
   },
 })
 
-const isGame = (value: unknown): value is Game => {
+const isCount = (value: unknown, max: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max
+const isDate = (value: unknown): boolean => typeof value === 'string' && !Number.isNaN(Date.parse(value))
+const isPlayer = (value: unknown): value is Player =>
+  typeof (value as Player | null)?.name === 'string' && typeof (value as Player).color === 'string'
+
+function isRound(value: unknown, playerCount: number): value is Round {
+  const round = value as Round | null
+  return (
+    !!round &&
+    isCount(round.cards, MAX_CARDS) &&
+    isCount(round.destroyed, MAX_CARDS) &&
+    Array.isArray(round.entries) &&
+    round.entries.length === playerCount &&
+    round.entries.every((e) => !!e && (e.bid === null || isCount(e.bid, MAX_CARDS)) && (e.tricks === null || isCount(e.tricks, MAX_CARDS)) && !!e.bonuses) &&
+    Array.isArray(round.loot) &&
+    round.loot.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((i) => isCount(i, playerCount - 1)))
+  )
+}
+
+function isGame(value: unknown): value is Game {
   const game = value as Game | null
-  return !!game && Array.isArray(game.players) && Array.isArray(game.rounds) && game.rounds.length > 0 && !!game.settings
+  return (
+    !!game &&
+    typeof game.id === 'string' &&
+    isDate(game.startedAt) &&
+    (game.finishedAt === null || isDate(game.finishedAt)) &&
+    ['bids', 'play', 'score'].includes(game.phase) &&
+    Array.isArray(game.players) &&
+    game.players.length >= MIN_PLAYERS &&
+    game.players.length <= MAX_PLAYERS &&
+    game.players.every(isPlayer) &&
+    !!game.settings &&
+    isCount(game.settings.fromCards, MAX_CARDS) &&
+    isCount(game.settings.toCards, MAX_CARDS) &&
+    Array.isArray(game.rounds) &&
+    game.rounds.length > 0 &&
+    game.rounds.every((round) => isRound(round, game.players.length))
+  )
+}
+
+function cleanSettings(saved: Partial<GameSettings> | undefined, defaults: GameSettings): GameSettings {
+  const settings = { ...defaults, ...saved }
+  const { fromCards, toCards } = settings
+  const valid = isCount(fromCards, MAX_CARDS) && isCount(toCards, MAX_CARDS) && fromCards >= 1 && fromCards <= toCards
+  return valid ? settings : { ...settings, fromCards: defaults.fromCards, toCards: defaults.toCards }
 }
 
 /** Des données illisibles ne doivent jamais empêcher l'app de s'ouvrir. */
@@ -39,8 +82,8 @@ export function parseState(raw: string | null): AppState {
     return {
       current: isGame(saved.current) ? saved.current : null,
       history: Array.isArray(saved.history) ? saved.history.filter(isGame) : [],
-      crew: Array.isArray(saved.crew) ? saved.crew.filter((p) => typeof p?.name === 'string') : [],
-      settings: { ...state.settings, ...saved.settings },
+      crew: Array.isArray(saved.crew) ? saved.crew.filter(isPlayer) : [],
+      settings: cleanSettings(saved.settings, state.settings),
     }
   } catch {
     return state
@@ -49,17 +92,18 @@ export function parseState(raw: string | null): AppState {
 
 export function loadState(): AppState {
   try {
-    return parseState(localStorage.getItem(KEY))
+    return parseState(localStorage.getItem(STORAGE_KEY))
   } catch {
     return defaultState()
   }
 }
 
-export function saveState(state: AppState): void {
+/** Renvoie `false` si le navigateur refuse d'écrire (stockage plein ou bloqué) : la partie ne vit alors qu'en mémoire. */
+export function saveState(state: AppState): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state))
-  } catch (error) {
-    // Stockage plein ou bloqué (navigation privée) : la partie continue en mémoire.
-    console.warn('Sauvegarde impossible', error)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    return true
+  } catch {
+    return false
   }
 }

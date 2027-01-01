@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BidsPanel from '../components/BidsPanel.vue'
 import HelpPanel from '../components/HelpPanel.vue'
@@ -34,7 +34,27 @@ const subtitle = computed(() => {
     : `Manche ${number} sur ${count}, ${plural(round.value.cards, 'carte')}`
 })
 
-watch(() => game.value?.phase, () => (help.value = false))
+const DOUBLE_TAP_MS = 400
+const heading = ref<HTMLElement>()
+let ignoreTapsUntil = 0
+
+watch(
+  () => game.value?.phase,
+  async () => {
+    help.value = false
+    ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS
+    await nextTick()
+    heading.value?.focus()
+  },
+)
+
+/** Au changement d'étape, le second appui d'un double appui tomberait sur un bouton du nouvel écran. */
+function guard(event: MouseEvent) {
+  if (performance.now() < ignoreTapsUntil) {
+    event.stopPropagation()
+    event.preventDefault()
+  }
+}
 
 function finish() {
   router.replace({ name: 'result', params: { id: store.finish() } })
@@ -42,11 +62,11 @@ function finish() {
 </script>
 
 <template>
-  <main v-if="game && round" class="screen">
+  <main v-if="game && round" class="screen" @click.capture="guard">
     <header>
       <RouterLink class="cards paper display" :to="{ name: 'home' }" aria-label="Retour à l'accueil">{{ round.cards }}</RouterLink>
       <div class="titles">
-        <h1>{{ title }}</h1>
+        <h1 ref="heading" tabindex="-1">{{ title }}</h1>
         <p>{{ subtitle }}</p>
       </div>
       <button type="button" class="icon-btn" aria-label="Annuler le dernier geste" :disabled="help || !store.canUndo.value" @click="store.undo()">
@@ -89,6 +109,7 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  outline: none;
 }
 .titles p {
   font-size: 14px;

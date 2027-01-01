@@ -2,6 +2,8 @@
 
 Carnet de score pour les parties de Skull King, pensé pour le téléphone : on compte les points d'une partie en un minimum de gestes.
 
+![Saisie des bonus, classement après une manche et fin de partie](docs/ecrans.png)
+
 ## Fonctionnalités
 
 - Un geste par pari, les plis sont préremplis à la valeur du pari, avec un contrôle du total des plis.
@@ -58,4 +60,4 @@ Ce projet est distribué sous licence MIT, qui couvre le code et les illustratio
 
 Projet de fans non officiel, sans lien avec Grandpa Beck's Games ni Blackrock Games. Skull King est une marque de Grandpa Beck's Games. Les règles et illustrations du jeu ne sont pas incluses.
 
-La police Zilla Slab, dans `src/assets/fonts`, et la police Figtree, installée par npm, sont distribuées sous licence SIL Open Font License 1.1.
+La police Zilla Slab, dans `src/assets/fonts` (version réduite aux caractères utiles, chiffres alignés par défaut), et la police Figtree, installée par npm, sont distribuées sous licence SIL Open Font License 1.1.

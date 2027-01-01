@@ -53,6 +53,17 @@ h1 {
   height: 318px;
   left: 50%;
   margin-left: -195px;
+  transform-origin: top center;
+}
+@media (max-width: 389px) {
+  .fan {
+    transform: scale(0.9);
+  }
+}
+@media (max-width: 345px) {
+  .fan {
+    transform: scale(0.8);
+  }
 }
 .fan > div {
   position: absolute;

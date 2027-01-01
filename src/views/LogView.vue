@@ -13,7 +13,9 @@ const percent = (made: number, bids: number) => (bids ? Math.round((100 * made) 
 
 function headline(game: Game): string {
   const [first, second] = standings(game).map((s) => ({ ...s, name: game.players[s.index]!.name }))
-  return second!.rank === 1 ? `${first!.name} et ${second!.name} à égalité` : `${first!.name} devant ${second!.name}`
+  if (second!.rank > 1) return `${first!.name} devant ${second!.name}`
+  const leaders = standings(game).filter((s) => s.rank === 1).map((s) => game.players[s.index]!.name)
+  return `${new Intl.ListFormat('fr').format(leaders)} à égalité`
 }
 </script>
 

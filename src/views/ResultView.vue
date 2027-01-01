@@ -36,10 +36,6 @@ function correct() {
 }
 
 function remove() {
-  if (!confirmDelete.value) {
-    confirmDelete.value = true
-    return
-  }
   store.remove(props.id)
   router.replace({ name: 'log' })
 }
@@ -64,9 +60,14 @@ function remove() {
         <h2>Faits d'armes</h2>
         <p v-for="feat in feats" :key="feat.kind"><ArtImage :name="FEATS[feat.kind].art" :size="38" /><span><strong>{{ feat.name }}</strong> {{ FEATS[feat.kind].text(feat, game.rounds.length) }}</span></p>
       </section>
-      <div class="two manage">
-        <button v-if="!store.state.current" type="button" class="btn quiet" @click="correct">Corriger la dernière manche</button>
-        <button type="button" class="btn quiet" @click="remove">{{ confirmDelete ? 'Confirmer la suppression' : 'Supprimer la partie' }}</button>
+      <!-- La confirmation change de côté, pour qu'un double appui ne supprime rien. -->
+      <div v-if="confirmDelete" class="two manage">
+        <button type="button" class="btn quiet" @click="remove">Oui, la supprimer</button>
+        <button type="button" class="btn quiet" @click="confirmDelete = false">Non, la garder</button>
+      </div>
+      <div v-else class="two manage">
+        <button type="button" class="btn quiet" :disabled="!!store.state.current" @click="correct">Corriger la dernière manche</button>
+        <button type="button" class="btn quiet" @click="confirmDelete = true">Supprimer la partie</button>
       </div>
     </div>
     <nav class="dock two">
@@ -106,6 +107,17 @@ ul {
   height: 330px;
   left: 50%;
   margin-left: -195px;
+  transform-origin: top center;
+}
+@media (max-width: 389px) {
+  .podium {
+    transform: scale(0.9);
+  }
+}
+@media (max-width: 345px) {
+  .podium {
+    transform: scale(0.8);
+  }
 }
 .place {
   position: absolute;

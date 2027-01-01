@@ -20,6 +20,7 @@ const selected = ref<Player[]>(
   (lastGame?.players ?? []).flatMap((p) => store.state.crew.find((known) => known.name === p.name) ?? []),
 )
 const newName = ref('')
+const confirming = ref(false)
 
 const benched = computed(() => store.state.crew.filter((p) => !selected.value.some((s) => s.name === p.name)))
 const full = computed(() => selected.value.length >= MAX_PLAYERS)
@@ -44,6 +45,10 @@ function addPlayer() {
 }
 
 function deal() {
+  if (store.wouldLoseGame.value && !confirming.value) {
+    confirming.value = true
+    return
+  }
   store.start(selected.value, settings)
   router.replace({ name: 'game' })
 }
@@ -67,7 +72,10 @@ function deal() {
           </button>
         </div>
         <div v-if="benched.length && !full" class="chips">
-          <button v-for="player in benched" :key="player.name" type="button" class="chip bench" :aria-label="`Ajouter ${player.name}`" @click="seat(player)">+ {{ player.name }}</button>
+          <span v-for="player in benched" :key="player.name" class="chip bench">
+            <button type="button" :aria-label="`Ajouter ${player.name}`" @click="seat(player)">+ {{ player.name }}</button>
+            <button type="button" class="forget" :aria-label="`Oublier ${player.name}`" @click="store.removeFromCrew(player.name)">×</button>
+          </span>
         </div>
         <form v-if="!full" class="add" @submit.prevent="addPlayer">
           <input id="new-player" v-model="newName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur à ajouter" />
@@ -106,8 +114,14 @@ function deal() {
     </div>
 
     <div class="dock">
-      <p v-if="store.state.current" class="warning">La partie en cours sera abandonnée.</p>
-      <button type="button" class="btn primary" :disabled="!enough" @click="deal">{{ enough ? 'Distribuer les cartes' : 'Il faut au moins deux joueurs' }}</button>
+      <div v-if="confirming" class="confirm">
+        <p role="alert">La partie en cours n'est pas terminée. L'abandonner ?</p>
+        <div class="two">
+          <RouterLink class="btn" :to="{ name: 'game' }">La reprendre</RouterLink>
+          <button type="button" class="btn primary" @click="deal">L'abandonner</button>
+        </div>
+      </div>
+      <button v-else type="button" class="btn primary" :disabled="!enough" @click="deal">{{ enough ? 'Distribuer les cartes' : 'Il faut au moins deux joueurs' }}</button>
     </div>
   </main>
 </template>
@@ -151,7 +165,19 @@ section {
 }
 .bench {
   background: var(--felt-light);
-  padding: 0 14px;
+  padding: 0;
+  gap: 0;
+}
+.bench button {
+  min-height: 46px;
+  padding: 0 4px 0 14px;
+  font-weight: 700;
+}
+.bench .forget {
+  width: 40px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--soft);
 }
 .add {
   display: flex;
@@ -222,7 +248,7 @@ section {
   font-size: 14px;
   color: var(--soft);
 }
-.warning {
+.confirm p {
   padding-bottom: 10px;
   text-align: center;
   font-weight: 600;

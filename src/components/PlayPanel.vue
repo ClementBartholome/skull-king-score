@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { bonusCap, canAddLoot, canUseHarry, changeTricks, cycleBonus, lootCount, removeLoot } from '../domain/round'
 import { BONUS_RULES, hasGhost, LOOT_POINTS, maxDestroyed } from '../domain/rules'
 import { isRoundValid, scoreRound, trickGap } from '../domain/scoring'
-import type { Game, PlayerRound, Round } from '../domain/types'
+import type { BonusKey, Game, PlayerRound, Round } from '../domain/types'
 import { plural, signed } from '../format'
 import { useGameStore } from '../stores/game'
 import { BONUS_UI } from './bonusUi'
@@ -13,7 +13,7 @@ import SegmentedControl from './SegmentedControl.vue'
 const props = defineProps<{ game: Game; round: Round }>()
 const store = useGameStore()
 
-const selected = ref(0)
+const { selected } = store
 const pickingAlly = ref(false)
 
 const settings = computed(() => props.game.settings)
@@ -34,12 +34,15 @@ const status = computed(() => {
 const tiles = computed(() =>
   BONUS_RULES.filter((rule) => rule.max(settings.value) > 0).map((rule) => {
     const noTrick = score.value.tricks === 0 && !rule.withoutTrick
+    const count = entry.value.bonuses[rule.key] ?? 0
     return {
       ...BONUS_UI[rule.key],
       key: rule.key,
       points: rule.points,
-      count: entry.value.bonuses[rule.key] ?? 0,
-      disabled: noTrick || bonusCap(props.round, selected.value, rule.key, settings.value) === 0,
+      count,
+      noTrick,
+      // Un bonus déjà noté reste toujours modifiable, même s'il ne compte plus.
+      disabled: !count && (noTrick || bonusCap(props.round, selected.value, rule.key, settings.value) === 0),
     }
   }),
 )
@@ -77,6 +80,13 @@ function tricks(index: number, delta: number) {
   select(index)
   const next = scores.value[index]!.tricks + delta
   if (next >= 0 && next <= props.round.cards) store.act((_, round) => changeTricks(round, index, delta))
+}
+
+function tapBonus(key: BonusKey, noTrick: boolean) {
+  store.act((_, round) => {
+    if (noTrick) round.entries[selected.value]!.bonuses[key] = 0
+    else cycleBonus(round, selected.value, key, settings.value)
+  })
 }
 
 function tapLoot() {
@@ -117,6 +127,7 @@ function destroy() {
       <button type="button" class="step" :aria-label="`${player.name} : un pli de plus`" :disabled="scores[i]!.tricks === round.cards" @click="tricks(i, 1)">+</button>
       <span class="points display" :class="{ negative: scores[i]!.total < 0 }">{{ signed(scores[i]!.total) }}</span>
     </div>
+    <button type="button" class="btn quiet" @click="store.goTo('bids')">Modifier les paris</button>
   </div>
 
   <div class="dock">
@@ -144,7 +155,7 @@ function destroy() {
           :class="{ on: tile.count }"
           :disabled="tile.disabled"
           :aria-label="`${tile.name}, ${signed(tile.points)} : ${tile.count}`"
-          @click="store.act((_, r) => cycleBonus(r, selected, tile.key, settings))"
+          @click="tapBonus(tile.key, tile.noTrick)"
         >
           <ArtImage :name="tile.art" :size="36" /><span>{{ tile.label }}</span><strong>{{ signed(tile.points) }}</strong>
           <span v-if="tile.count" class="count">{{ tile.count }}</span>

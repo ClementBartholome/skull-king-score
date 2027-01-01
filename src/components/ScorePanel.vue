@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { scoreRound, standings } from '../domain/scoring'
 import type { Game } from '../domain/types'
 import { plural, points, signed } from '../format'
@@ -9,6 +9,7 @@ import ArtImage from './ArtImage.vue'
 const props = defineProps<{ game: Game }>()
 defineEmits<{ finish: [] }>()
 const store = useGameStore()
+const stopping = ref(false)
 
 const ranking = computed(() => standings(props.game))
 const last = computed(() => scoreRound(props.game.rounds.at(-1)!, props.game.settings))
@@ -31,9 +32,14 @@ const nextCards = computed(() => store.schedule.value[props.game.rounds.length])
   <div class="dock">
     <button v-if="nextCards" type="button" class="btn primary" @click="store.nextRound()">Manche {{ game.rounds.length + 1 }}, {{ plural(nextCards, 'carte') }}</button>
     <button v-else type="button" class="btn primary" @click="$emit('finish')">Couronner le capitaine</button>
-    <div class="two">
-      <button type="button" class="btn quiet" @click="store.reopenRound()">Corriger la manche</button>
-      <button v-if="nextCards" type="button" class="btn quiet" @click="$emit('finish')">Arrêter la partie ici</button>
+    <!-- La confirmation change de côté, pour qu'un double appui n'arrête pas la partie. -->
+    <div v-if="stopping" class="two">
+      <button type="button" class="btn quiet" @click="$emit('finish')">Oui, arrêter ici</button>
+      <button type="button" class="btn quiet" @click="stopping = false">Non, continuer</button>
+    </div>
+    <div v-else class="two">
+      <button type="button" class="btn quiet" @click="store.goTo('play')">Corriger la manche</button>
+      <button v-if="nextCards" type="button" class="btn quiet" @click="stopping = true">Arrêter la partie ici</button>
     </div>
   </div>
 </template>

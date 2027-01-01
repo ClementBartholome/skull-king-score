@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bonusCap, canUseHarry, changeTricks, createRound, cycleBonus } from './round'
+import { bonusCap, canUseHarry, changeTricks, createRound, cycleBonus, setBid } from './round'
 import { cardsPerRound } from './rules'
 import { isRoundValid, scorePlayer, scoreRound, standings, totals, trickGap } from './scoring'
 import type { BonusKey, Game, GameSettings, PlayerRound, Round } from './types'
@@ -142,6 +142,13 @@ describe('pouvoirs des pirates', () => {
   it('Harry reste entre zéro et le nombre de cartes', () => {
     const r = round(2, { bid: 0 }, { bid: 2 })
     expect([canUseHarry(r, 0, -1), canUseHarry(r, 0, 1), canUseHarry(r, 1, 1)]).toEqual([false, true, false])
+  })
+  it("corriger un pari annule Harry s'il ne peut plus s'appliquer", () => {
+    const r = round(3, { bid: 1, harry: -1 })
+    setBid(r, 0, 2)
+    expect(r.entries[0]).toMatchObject({ bid: 2, harry: -1 })
+    setBid(r, 0, 0)
+    expect(r.entries[0]).toMatchObject({ bid: 0, harry: 0 })
   })
   it('Rascal gagne ou perd sa mise', () => {
     expect(total(round(5, { bid: 1, wager: 20 }))).toBe(40)

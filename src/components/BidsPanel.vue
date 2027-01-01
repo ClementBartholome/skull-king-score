@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { totals } from '../domain/scoring'
 import type { Game, Round } from '../domain/types'
 import { plural, points } from '../format'
@@ -8,25 +8,10 @@ import { useGameStore } from '../stores/game'
 const props = defineProps<{ game: Game; round: Round }>()
 const store = useGameStore()
 
-const firstMissing = () => Math.max(0, props.round.entries.findIndex((e) => e.bid === null))
-const selected = ref(firstMissing())
+const { selected } = store
 const sums = computed(() => totals(props.game))
 const missing = computed(() => props.round.entries.filter((e) => e.bid === null).length)
 const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e.bid ?? 0), 0))
-
-function pick(bid: number) {
-  const index = selected.value
-  store.act((_, round) => (round.entries[index]!.bid = bid))
-  // Passe au prochain joueur sans pari, en suivant l'ordre de la table.
-  const count = props.round.entries.length
-  for (let step = 1; step < count; step++) {
-    const next = (index + step) % count
-    if (props.round.entries[next]!.bid === null) {
-      selected.value = next
-      return
-    }
-  }
-}
 </script>
 
 <template>
@@ -40,13 +25,13 @@ function pick(bid: number) {
   </div>
   <div class="dock">
     <div class="head">
-      <h2>Pari de {{ game.players[selected]!.name }}</h2>
+      <h2 aria-live="polite">Pari de {{ game.players[selected]!.name }}</h2>
       <span>{{ plural(announced, 'pli') }} pour {{ plural(round.cards, 'carte') }}</span>
     </div>
     <div class="pad">
-      <button v-for="n in round.cards + 1" :key="n" type="button" class="paper display" :aria-pressed="round.entries[selected]!.bid === n - 1" @click="pick(n - 1)">{{ n - 1 }}</button>
+      <button v-for="n in round.cards + 1" :key="n" type="button" class="paper display" :aria-pressed="round.entries[selected]!.bid === n - 1" @click="store.bid(n - 1)">{{ n - 1 }}</button>
     </div>
-    <button type="button" class="btn primary" :disabled="missing > 0" @click="store.startPlay()">{{ missing ? `Encore ${plural(missing, 'pari')}` : 'Yo-ho-ho ! Lancer la manche' }}</button>
+    <button type="button" class="btn primary" :disabled="missing > 0" @click="store.goTo('play')">{{ missing ? `Encore ${plural(missing, 'pari')}` : 'Yo-ho-ho ! Lancer la manche' }}</button>
   </div>
 </template>
 

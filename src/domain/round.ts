@@ -40,6 +40,12 @@ export function canUseHarry(round: Round, index: number, delta: number): boolean
   return bid >= 0 && bid <= round.cards
 }
 
+export function setBid(round: Round, index: number, bid: number): void {
+  const entry = round.entries[index]!
+  entry.bid = bid
+  if (!canUseHarry(round, index, entry.harry)) entry.harry = 0
+}
+
 export function changeTricks(round: Round, index: number, delta: number): void {
   const entry = round.entries[index]!
   entry.tricks = Math.min(round.cards, Math.max(0, effectiveTricks(entry) + delta))

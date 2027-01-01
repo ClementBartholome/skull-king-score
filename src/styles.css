@@ -44,11 +44,6 @@ body {
   overscroll-behavior: none;
 }
 
-/* Sur un élément à part : le minifieur replace « font » après cette propriété, ce qui l'annulerait dans body. */
-#app {
-  font-variant-numeric: lining-nums;
-}
-
 h1,
 h2,
 p {
@@ -119,7 +114,7 @@ a.btn:active {
 .scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
   scrollbar-width: none;
 }
 
@@ -153,6 +148,10 @@ a.btn:active {
 .btn:disabled {
   background: var(--felt-light);
   color: var(--soft);
+}
+
+.btn.quiet:disabled {
+  opacity: 0.45;
 }
 
 .btn.quiet {
@@ -201,6 +200,23 @@ a.btn:active {
   width: 12px;
   height: 34px;
   border-radius: 4px;
+}
+
+/* Téléphone couché ou très petit écran : la page entière défile, sinon la table serait invisible. */
+@media (max-height: 600px) {
+  html,
+  body,
+  #app {
+    height: auto;
+  }
+  .screen {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .scroll {
+    flex: 1 0 auto;
+    overflow: hidden;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
