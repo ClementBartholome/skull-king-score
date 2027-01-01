@@ -6,8 +6,10 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { preloadArt } from './components/art'
 import { router } from './router'
+import { keepUpToDate } from './update'
 
 createApp(App).use(router).mount('#app')
+keepUpToDate()
 preloadArt()
 
 // Demande au navigateur de ne pas effacer l'historique quand il manque de place.
