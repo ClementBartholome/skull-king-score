@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bonusCap, canUseHarry, changeTricks, createRound, cycleBonus, setBid } from './round'
+import { bonusCap, canUseHarry, changeTricks, createRound, cycleBonus, joinTable, setBid } from './round'
 import { cardsPerRound } from './rules'
 import { isRoundValid, scorePlayer, scoreRound, standings, totals, trickGap } from './scoring'
 import type { BonusKey, Game, GameSettings, PlayerRound, Round } from './types'
@@ -201,5 +201,32 @@ describe('classement', () => {
   })
   it('donne le même rang aux ex æquo', () => {
     expect(standings(game).map((s) => s.rank)).toEqual([1, 2, 2])
+  })
+})
+
+describe('joueur arrivé en retard', () => {
+  const game = (r: Round, ...names: string[]): Game => ({
+    id: 'a', startedAt: '', finishedAt: null, players: names.map((name) => ({ name, color: '#000' })),
+    settings: settings(), rounds: [r], plan: [9, 10, 10], dealer: 0, editing: null, phase: 'score',
+  })
+  const late = { name: 'Paul', color: '#111' }
+
+  it("décale les alliances de Butin et n'attribue rien au retardataire", () => {
+    const r = round(3, { bid: 1 }, { bid: 2 })
+    r.loot.push([0, 1])
+    const g = game(r, 'Ana', 'Bob')
+    joinTable(g, late, 0)
+    expect(g.rounds[0]!.loot).toEqual([[0, 2]])
+    expect(totals(g)).toEqual([40, 0, 60])
+  })
+  it('garde Barbe Grise pour une manche jouée à deux', () => {
+    const r = round(3, { bid: 1 }, { bid: 1 })
+    joinTable(game(r, 'Ana', 'Bob'), late, 1)
+    expect([trickGap(r), isRoundValid(r)]).toEqual([1, true])
+  })
+  it('plafonne les manches à venir si le paquet ne suffit plus', () => {
+    const g = game(round(9, ...Array.from({ length: 9 }, () => ({ bid: 1 }))), ...'ABCDEFGHI')
+    joinTable(g, late, 8)
+    expect(g.plan).toEqual([9, 9, 9])
   })
 })

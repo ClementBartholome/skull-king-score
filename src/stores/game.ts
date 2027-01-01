@@ -1,5 +1,6 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { activeIndex, createRound, setBid, shortenPlan } from '../domain/round'
+import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
+import { keyOf } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
@@ -42,13 +43,13 @@ function requireGame(): Game {
 
 const currentRound = (game: Game): Round => game.rounds[activeIndex(game)]!
 
-type Snapshot = Pick<Game, 'rounds' | 'phase' | 'plan' | 'dealer' | 'editing'> & { selected: number }
+type Snapshot = Pick<Game, 'players' | 'rounds' | 'phase' | 'plan' | 'dealer' | 'editing'> & { selected: number }
 
 /** Modifie la partie en gardant de quoi annuler. */
 function act(change: (game: Game, round: Round) => void): void {
   const game = requireGame()
-  const { rounds, phase, plan, dealer, editing } = game
-  const snapshot: Snapshot = { rounds, phase, plan, dealer, editing, selected: selected.value }
+  const { players, rounds, phase, plan, dealer, editing } = game
+  const snapshot: Snapshot = { players, rounds, phase, plan, dealer, editing, selected: selected.value }
   past.value.push(JSON.stringify(snapshot))
   if (past.value.length > MAX_UNDO) past.value.shift()
   change(game, currentRound(game))
@@ -63,7 +64,10 @@ function undo(): void {
   const snapshot = past.value.pop()
   if (!snapshot) return
   const { selected: index, ...saved } = JSON.parse(snapshot) as Snapshot
-  Object.assign(requireGame(), saved)
+  const game = requireGame()
+  const joined = game.players.length !== saved.players.length
+  Object.assign(game, saved)
+  if (joined) state.lastTable = game.players.map((p) => p.name)
   selected.value = index
 }
 
@@ -110,7 +114,8 @@ function start(players: Player[], settings: GameSettings): void {
 
 function goTo(phase: Phase): void {
   act((game) => (game.phase = phase))
-  selected.value = phase === 'play' ? NOBODY : 0
+  // En corrigeant une manche, on saute les joueurs arrivés plus tard.
+  selected.value = phase === 'play' ? NOBODY : currentRound(requireGame()).entries.findIndex((entry) => !entry.absent)
 }
 
 /** Enregistre le pari du joueur sélectionné, puis passe au prochain joueur sans pari. */
@@ -149,7 +154,15 @@ function correctRound(index: number): void {
 
 const passDealer = (): void => act((game) => (game.dealer = (game.dealer + 1) % game.players.length))
 
-const shorten = (): void => act((game) => (game.plan = shortenPlan(game.plan, game.rounds.length)))
+/** Entre deux manches, un retardataire s'assoit après le joueur donné et démarre à zéro. */
+function join(name: string, after: number): void {
+  const game = requireGame()
+  if (game.phase !== 'score' || game.players.length >= MAX_PLAYERS || game.players.some((p) => keyOf(p.name) === keyOf(name))) return
+  const player = addToCrew(name)
+  if (!player) return
+  act((current) => joinTable(current, { ...player }, after))
+  state.lastTable = game.players.map((p) => p.name)
+}
 
 function nextRound(): void {
   const { plan, rounds } = requireGame()
@@ -199,6 +212,6 @@ export function useGameStore() {
   return {
     state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection,
     addToCrew, removeFromCrew, suggestedPlayers, start, finish, resume, remove,
-    act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, shorten, setBonusOnMiss,
+    act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }
 }

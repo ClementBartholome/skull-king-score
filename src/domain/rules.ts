@@ -42,10 +42,13 @@ export const maxDestroyed = (settings: GameSettings, cards: number): number => (
 /** À deux, Barbe Grise (le fantôme) reçoit aussi un paquet et peut remporter des plis. */
 export const hasGhost = (playerCount: number): boolean => playerCount === 2
 
+/** Nombre de cartes que le paquet permet de distribuer à chacun. */
+export const largestHand = (settings: GameSettings, playerCount: number): number =>
+  Math.floor(deckSize(settings) / (hasGhost(playerCount) ? 3 : playerCount))
+
 /** Cartes distribuées à chaque manche, plafonnées quand le paquet ne suffit pas pour toute la table. */
 export function cardsPerRound(settings: GameSettings, playerCount: number): number[] {
-  const hands = hasGhost(playerCount) ? 3 : playerCount
-  const most = Math.floor(deckSize(settings) / hands)
+  const most = largestHand(settings, playerCount)
   const rounds: number[] = []
   for (let cards = settings.fromCards; cards <= settings.toCards; cards++) rounds.push(Math.min(cards, most))
   return rounds

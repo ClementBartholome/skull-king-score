@@ -25,8 +25,8 @@ const title = computed(() => {
 const podium = computed(() => ranking.value.slice(0, 3))
 const feats = computed(() => (game.value ? gameFeats(game.value) : []))
 
-const FEATS: Record<Feat['kind'], { art: ArtName; text: (feat: Feat, rounds: number) => string }> = {
-  bids: { art: 'butin', text: (f, rounds) => `a tenu ${plural(f.value, 'pari')} sur ${rounds}.` },
+const FEATS: Record<Feat['kind'], { art: ArtName; text: (feat: Feat) => string }> = {
+  bids: { art: 'butin', text: (f) => `a tenu ${plural(f.value, 'pari')} sur ${f.rounds}.` },
   pirates: { art: 'pirate', text: (f) => `a capturé ${plural(f.value, 'pirate')}.` },
   zero: { art: 'leviathan', text: (f) => `a raté ${plural(f.value, 'pari')} à zéro.` },
   round: { art: '14noir', text: (f) => `a marqué ${points(f.value)} points en une manche.` },
@@ -67,7 +67,7 @@ function remove() {
       </ul>
       <section v-if="feats.length" class="feats">
         <h2>Faits d'armes</h2>
-        <p v-for="feat in feats" :key="feat.kind"><ArtImage :name="FEATS[feat.kind].art" :size="38" /><span><strong>{{ feat.name }}</strong> {{ FEATS[feat.kind].text(feat, game.rounds.length) }}</span></p>
+        <p v-for="feat in feats" :key="feat.kind"><ArtImage :name="FEATS[feat.kind].art" :size="38" /><span><strong>{{ feat.name }}</strong> {{ FEATS[feat.kind].text(feat) }}</span></p>
       </section>
       <section class="rounds">
         <h2>Feuille de score</h2>

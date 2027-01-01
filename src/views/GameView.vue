@@ -41,12 +41,13 @@ const subtitle = computed(() => {
 const DOUBLE_TAP_MS = 400
 const heading = ref<HTMLElement>()
 let ignoreTapsUntil = 0
+const ignoreTaps = () => (ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS)
 
 watch(
   () => game.value?.phase,
   async () => {
     help.value = false
-    ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS
+    ignoreTaps()
     await nextTick()
     heading.value?.focus()
   },
@@ -81,7 +82,7 @@ function finish() {
     <HelpPanel v-if="help" :settings="game.settings" @close="help = false" />
     <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${number}`" :game="game" :round="round" />
     <PlayPanel v-else-if="game.phase === 'play'" :key="`play-${number}`" :game="game" :round="round" />
-    <ScorePanel v-else :game="game" @finish="finish" />
+    <ScorePanel v-else :game="game" @finish="finish" @moved="ignoreTaps" />
   </main>
 </template>
 

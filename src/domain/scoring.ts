@@ -10,6 +10,8 @@ export interface ScoreDetail {
   bonus: number
   wager: number
   total: number
+  /** Le joueur n'était pas encore là : rien à compter, ni pari tenu ni pari raté. */
+  absent: boolean
 }
 
 /** Pari après le pouvoir éventuel d'Harry le Géant. */
@@ -36,6 +38,7 @@ function bonusShare(gap: number, settings: GameSettings): number {
 
 export function scorePlayer(round: Round, index: number, settings: GameSettings): ScoreDetail {
   const entry = round.entries[index]!
+  if (entry.absent) return { bid: 0, tricks: 0, made: false, base: 0, bonus: 0, wager: 0, total: 0, absent: true }
   const bid = effectiveBid(entry)
   const tricks = effectiveTricks(entry)
   const made = bid === tricks
@@ -55,7 +58,7 @@ export function scorePlayer(round: Round, index: number, settings: GameSettings)
   const wager = made ? entry.wager : -entry.wager
   // « + 0 » évite un « -0 » quand rien n'est misé.
   const total = base + bonus + wager + 0
-  return { bid, tricks, made, base, bonus, wager: wager + 0, total }
+  return { bid, tricks, made, base, bonus, wager: wager + 0, total, absent: false }
 }
 
 export const scoreRound = (round: Round, settings: GameSettings): ScoreDetail[] =>
@@ -68,7 +71,7 @@ export function trickGap(round: Round): number {
 
 export function isRoundValid(round: Round): boolean {
   const gap = trickGap(round)
-  return hasGhost(round.entries.length) ? gap >= 0 : gap === 0
+  return hasGhost(round.entries.filter((entry) => !entry.absent).length) ? gap >= 0 : gap === 0
 }
 
 /** Manches terminées : toutes, sauf celle qui est encore en cours de saisie. On ne corrige qu'une manche terminée. */

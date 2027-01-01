@@ -15,7 +15,7 @@ Carnet de score pour les parties de Skull King, pensé pour le téléphone : on 
 - Réglage des bonus quand le pari est raté.
 - Choix de la première et de la dernière manche.
 - Annulation, feuille de score et correction de n'importe quelle manche, historique et statistiques.
-- Qui distribue et qui commence, heure de fin estimée, partie raccourcie en un geste quand le temps manque.
+- Qui distribue, heure de fin estimée, arrivée d'un retardataire entre deux manches.
 - Partage du résultat.
 - Fonctionne hors ligne.
 

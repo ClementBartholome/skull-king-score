@@ -14,23 +14,24 @@ const { selected } = store
 useSelectedRow(useTemplateRef('list'), selected)
 const sums = computed(() => totals(props.game))
 const dealer = computed(() => dealerIndex(props.game))
-const starter = computed(() => (dealer.value + 1) % props.game.players.length)
 const missing = computed(() => props.round.entries.filter((e) => e.bid === null).length)
 const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e.bid ?? 0), 0))
 </script>
 
 <template>
   <div v-if="game.editing === null" class="status">
-    <p><strong>{{ game.players[dealer]!.name }}</strong> distribue, <strong>{{ game.players[starter]!.name }}</strong> commence</p>
+    <p><strong>{{ game.players[dealer]!.name }}</strong> distribue et commence</p>
     <button type="button" aria-label="Passer la donne au joueur suivant" @click="store.passDealer()">Changer</button>
   </div>
   <div ref="list" class="scroll list">
-    <button v-for="(player, i) in game.players" :key="i" type="button" class="row paper" :aria-pressed="selected === i" @click="selected = i">
-      <span class="swatch" :style="{ background: player.color }" />
-      <span class="name">{{ player.name }}</span>
-      <span class="total">{{ points(sums[i]!) }} pts</span>
-      <span class="bid display" :class="{ empty: round.entries[i]!.bid === null }">{{ round.entries[i]!.bid }}</span>
-    </button>
+    <template v-for="(player, i) in game.players" :key="i">
+      <button v-if="!round.entries[i]!.absent" :data-player="i" type="button" class="row paper" :aria-pressed="selected === i" @click="selected = i">
+        <span class="swatch" :style="{ background: player.color }" />
+        <span class="name">{{ player.name }}</span>
+        <span class="total">{{ points(sums[i]!) }} pts</span>
+        <span class="bid display" :class="{ empty: round.entries[i]!.bid === null }">{{ round.entries[i]!.bid }}</span>
+      </button>
+    </template>
   </div>
   <div class="dock">
     <div class="head">

@@ -44,6 +44,8 @@ export interface PlayerRound {
   /** Pouvoir de Rascal le Flambeur : points misés. */
   wager: 0 | 10 | 20
   bonuses: BonusCounts
+  /** Manche jouée avant l'arrivée de ce joueur : elle ne lui rapporte ni ne lui coûte rien. */
+  absent?: true
 }
 
 export interface Round {

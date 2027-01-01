@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { bonusCap, canAddLoot, canUseHarry, changeTricks, cycleBonus, lootCount, removeLoot } from '../domain/round'
+import { bonusCap, canAddLoot, canUseHarry, changeTricks, cycleBonus, lootCount, presentCount, removeLoot } from '../domain/round'
 import { BONUS_RULES, hasGhost, LOOT_POINTS, maxDestroyed } from '../domain/rules'
 import { isRoundValid, scoreRound, trickGap } from '../domain/scoring'
 import type { BonusKey, Game, PlayerRound, Round } from '../domain/types'
@@ -9,7 +9,7 @@ import { NOBODY, useGameStore } from '../stores/game'
 import { BONUS_UI } from './bonusUi'
 import ArtImage from './ArtImage.vue'
 import SegmentedControl from './SegmentedControl.vue'
-import { useSelectedRow } from './useSelectedRow'
+import { playerRow, useSelectedRow } from './useSelectedRow'
 
 const props = defineProps<{ game: Game; round: Round }>()
 const store = useGameStore()
@@ -33,7 +33,7 @@ const status = computed(() => {
   const expected = props.round.cards - props.round.destroyed
   if (gap.value < 0) return `${plural(-gap.value, 'pli')} en trop`
   if (gap.value === 0) return `${plural(expected, 'pli')} sur ${expected}`
-  return hasGhost(props.game.players.length) ? `${plural(gap.value, 'pli')} pour Barbe Grise` : `${plural(gap.value, 'pli')} à attribuer`
+  return hasGhost(presentCount(props.round)) ? `${plural(gap.value, 'pli')} pour Barbe Grise` : `${plural(gap.value, 'pli')} à attribuer`
 })
 
 const tiles = computed(() =>
@@ -70,7 +70,7 @@ function caption(index: number): string {
   return `Pari ${harry ? `${bid} → ${bid! + harry}` : bid}${extra ? `, bonus ${signed(extra)}` : ''}`
 }
 
-const allies = computed(() => props.game.players.map((p, index) => ({ ...p, index })).filter((p) => p.index !== selected.value))
+const allies = computed(() => props.game.players.map((p, index) => ({ ...p, index })).filter((p) => p.index !== selected.value && !props.round.entries[p.index]!.absent))
 
 const harry = computed({
   get: () => entry.value.harry,
@@ -91,7 +91,7 @@ function toggle(index: number) {
 
 /** Le bouton pressé disparaît avec le panneau : le focus revient sur la ligne du joueur. */
 function closePanel() {
-  const row = list.value?.children[selected.value]
+  const row = playerRow(list.value, selected.value)
   selected.value = NOBODY
   row?.querySelector('button')?.focus({ preventScroll: true })
 }
@@ -137,19 +137,21 @@ function destroy() {
   </div>
 
   <div ref="list" class="scroll list">
-    <div v-for="(player, i) in game.players" :key="i" class="row paper" :class="{ selected: selected === i }">
-      <button type="button" class="who" :aria-expanded="selected === i" :aria-label="`Bonus de ${player.name}, ${caption(i)}`" @click="toggle(i)">
-        <span class="swatch" :style="{ background: player.color }" />
-        <span>
-          <strong>{{ player.name }}</strong>
-          <small :class="{ changed: round.entries[i]!.harry }">{{ caption(i) }}</small>
-        </span>
-      </button>
-      <button type="button" class="step" :aria-label="`${player.name} : un pli de moins`" :disabled="scores[i]!.tricks === 0" @click="tricks(i, -1)">−</button>
-      <output class="tricks display" :class="{ missed: !scores[i]!.made }" :aria-label="`Plis remportés par ${player.name}`">{{ scores[i]!.tricks }}</output>
-      <button type="button" class="step" :aria-label="`${player.name} : un pli de plus`" :disabled="scores[i]!.tricks === round.cards" @click="tricks(i, 1)">+</button>
-      <span class="points display" :class="{ negative: scores[i]!.total < 0 }">{{ signed(scores[i]!.total) }}</span>
-    </div>
+    <template v-for="(player, i) in game.players" :key="i">
+      <div v-if="!round.entries[i]!.absent" :data-player="i" class="row paper" :class="{ selected: selected === i }">
+        <button type="button" class="who" :aria-expanded="selected === i" :aria-label="`Bonus de ${player.name}, ${caption(i)}`" @click="toggle(i)">
+          <span class="swatch" :style="{ background: player.color }" />
+          <span>
+            <strong>{{ player.name }}</strong>
+            <small :class="{ changed: round.entries[i]!.harry }">{{ caption(i) }}</small>
+          </span>
+        </button>
+        <button type="button" class="step" :aria-label="`${player.name} : un pli de moins`" :disabled="scores[i]!.tricks === 0" @click="tricks(i, -1)">−</button>
+        <output class="tricks display" :class="{ missed: !scores[i]!.made }" :aria-label="`Plis remportés par ${player.name}`">{{ scores[i]!.tricks }}</output>
+        <button type="button" class="step" :aria-label="`${player.name} : un pli de plus`" :disabled="scores[i]!.tricks === round.cards" @click="tricks(i, 1)">+</button>
+        <span class="points display" :class="{ negative: scores[i]!.total < 0 }">{{ signed(scores[i]!.total) }}</span>
+      </div>
+    </template>
   </div>
 
   <div class="dock">

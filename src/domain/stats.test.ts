@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRound } from './round'
+import { createRound, joinTable } from './round'
 import { gameFeats, playerStats } from './stats'
 import type { Game } from './types'
 
@@ -33,4 +33,11 @@ describe('statistiques', () => {
     const feats = gameFeats(game(['Léa', 'Hugo'], [2, 0], [2, 1]))
     expect(feats.map((f) => [f.kind, f.name])).toEqual([['bids', 'Léa'], ['zero', 'Hugo'], ['round', 'Léa']])
   })
+})
+
+it("les manches manquées par un retardataire ne comptent ni comme tenues ni comme ratées", () => {
+  const g = game(['Ana', 'Bob', 'Cleo'], [0, 3, 0], [0, 3, 0])
+  joinTable(g, { name: 'Paul', color: '#111' }, 2)
+  expect(playerStats([g]).find((s) => s.name === 'Paul')).toMatchObject({ games: 1, bids: 0, bidsMade: 0, best: 0 })
+  expect(gameFeats(g).some((feat) => feat.name === 'Paul')).toBe(false)
 })
