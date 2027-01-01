@@ -26,7 +26,7 @@ const round = computed(() => match.value?.rounds[index.value])
 const title = computed(() => {
   if (!match.value) return ''
   if (objectives.value) return 'Les 14 objectifs'
-  if (match.value.phase === 'setup') return match.value.editing === null ? `Manche ${index.value + 1}` : 'Correction'
+  if (match.value.phase === 'setup') return match.value.editing === null ? 'Mise en place' : 'Correction'
   if (match.value.phase === 'count') return match.value.editing === null ? 'Le décompte' : 'Correction'
   const [first, second] = matchStandings(match.value)
   if (second?.rank === 1) return 'Égalité en tête'
@@ -51,6 +51,14 @@ watch(
 
 const showResult = (id: string) => router.replace({ name: 'mind-up-result', params: { id } })
 const finish = () => showResult(store.finish())
+
+/** L'écran change sous le doigt, parfois dès qu'une carte est choisie : le focus suit, et un double appui ne déclenche rien. */
+async function showObjectives(shown: boolean) {
+  objectives.value = shown
+  ignoreTaps()
+  await nextTick()
+  heading.value?.focus()
+}
 
 function closeLeave() {
   leaving.value = false
@@ -81,10 +89,10 @@ function discard() {
       </button>
       <button type="button" class="icon-btn display question" aria-label="Les 14 objectifs" :aria-pressed="objectives" @click="objectives = !objectives">?</button>
     </header>
-    <ObjectivesPanel v-if="objectives" :match="match" :round="round" @close="objectives = false" />
-    <SetupPanel v-else-if="match.phase === 'setup'" :match="match" :round="round" :index="index" @objectives="objectives = true" />
+    <ObjectivesPanel v-if="objectives" :match="match" :round="round" @close="showObjectives(false)" />
+    <SetupPanel v-else-if="match.phase === 'setup'" :match="match" :round="round" :index="index" @objectives="showObjectives(true)" />
     <CountPanel v-else-if="match.phase === 'count'" :key="index" :match="match" :round="round" :index="index" />
-    <RankingPanel v-else :match="match" @finish="finish" @leave="leaving = true" @moved="ignoreTaps" />
+    <RankingPanel v-else :match="match" @finish="finish" @moved="ignoreTaps" />
     <LeavePanel
       v-if="leaving"
       title="Quitter la partie ?"

@@ -36,6 +36,12 @@ const status = computed(() => {
   return hasGhost(presentCount(props.round)) ? `${plural(gap.value, 'pli')} pour Barbe Grise` : `${plural(gap.value, 'pli')} à attribuer`
 })
 
+/** Ce qu'il reste à faire, dit sur le bouton : le regard est déjà là. */
+const todo = computed(() => {
+  if (valid.value) return 'Valider la manche'
+  return gap.value < 0 ? `Retirez ${plural(-gap.value, 'pli')}` : `Attribuez ${plural(gap.value, 'pli')}`
+})
+
 const tiles = computed(() =>
   BONUS_RULES.filter((rule) => rule.max(settings.value) > 0).map((rule) => {
     const noTrick = score.value.tricks === 0 && !rule.withoutTrick
@@ -201,7 +207,7 @@ function destroy() {
         </div>
       </div>
     </div>
-    <button type="button" class="btn primary" :disabled="!valid" @click="store.validateRound()">{{ valid ? 'Valider la manche' : 'Vérifiez le nombre de plis' }}</button>
+    <button type="button" class="btn primary" :disabled="!valid" @click="store.validateRound()">{{ todo }}</button>
   </div>
 </template>
 

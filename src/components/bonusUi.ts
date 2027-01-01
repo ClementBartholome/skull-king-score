@@ -8,11 +8,11 @@ export const BONUS_UI: Record<BonusKey, { label: string; name: string; art: ArtN
   black14: { label: 'Noir', name: '14 noir', art: '14noir' },
   mermaid: { label: 'Sirène', name: 'Sirène capturée par un Pirate', art: 'sirene' },
   pirate: { label: 'Pirate', name: 'Pirate capturé par Skull King', art: 'pirate' },
-  skullKing: { label: 'Skull K.', name: 'Skull King capturé par une Sirène', art: 'skullking' },
+  skullKing: { label: 'Skull King', name: 'Skull King capturé par une Sirène', art: 'skullking' },
   firstMate: { label: 'Second', name: 'Second capturé', art: 'second' },
   leviathan: { label: 'Léviathan', name: 'Léviathan détruit par le Casier de Davy Jones', art: 'leviathan' },
-  seven: { label: 'Extens.', name: "7 de l'extension", art: '7' },
-  eight: { label: 'Extens.', name: "8 de l'extension", art: '8' },
+  seven: { label: 'Le 7', name: "7 de l'extension", art: '7' },
+  eight: { label: 'Le 8', name: "8 de l'extension", art: '8' },
 }
 
 export interface HelpRow {

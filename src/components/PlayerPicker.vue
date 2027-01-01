@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Player } from '../domain/types'
 import { useGameStore } from '../stores/game'
 
@@ -16,6 +16,23 @@ function seat(player: Player) {
   if (!full.value && !selected.value.some((p) => p.name === player.name)) selected.value.push(player)
 }
 
+/** Tablée d'avant « Refaire l'ordre » : il suffit ensuite de toucher les prénoms, ou de la remettre en place. */
+const before = ref<Player[]>([])
+const reordering = computed(() => selected.value.length < before.value.length)
+// Tout le monde est assis : retirer quelqu'un ensuite est un choix, pas un ordre à refaire.
+watch(() => selected.value.length, (count) => {
+  if (count >= before.value.length) before.value = []
+})
+function reorder() {
+  if (reordering.value) {
+    selected.value = before.value
+    before.value = []
+  } else {
+    before.value = selected.value
+    selected.value = []
+  }
+}
+
 function addPlayer() {
   const player = addToCrew(newName.value)
   if (player) seat(player)
@@ -25,6 +42,7 @@ function addPlayer() {
 
 <template>
   <div class="picker">
+    <p v-if="reordering" class="hint" role="status">Touchez les prénoms dans l'ordre de la table.</p>
     <div v-if="selected.length" class="chips">
       <button v-for="(player, i) in selected" :key="player.name" type="button" class="chip paper" :aria-label="`Retirer ${player.name}`" @click="selected.splice(i, 1)">
         <span class="swatch" :style="{ background: player.color }" />{{ player.name }}
@@ -36,6 +54,7 @@ function addPlayer() {
         <button type="button" class="forget" :aria-label="`Oublier ${player.name}`" @click="removeFromCrew(player.name)">×</button>
       </span>
     </div>
+    <button v-if="reordering || selected.length > 2" type="button" class="reorder" @click="reorder">{{ reordering ? "Remettre l'ordre d'avant" : "Refaire l'ordre de la table" }}</button>
     <form v-if="!full" class="add" @submit.prevent="addPlayer">
       <input id="new-player" v-model="newName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur à ajouter" />
       <button type="submit" :disabled="!newName.trim()">Ajouter</button>
@@ -84,6 +103,19 @@ function addPlayer() {
   padding: 0;
   font-size: 20px;
   color: var(--soft);
+}
+.hint {
+  font-weight: 600;
+  color: var(--gold);
+}
+.reorder {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .add {
   display: flex;

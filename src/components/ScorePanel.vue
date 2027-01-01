@@ -11,7 +11,7 @@ import JoinPanel from './JoinPanel.vue'
 import ScoreSheet from './ScoreSheet.vue'
 
 const props = defineProps<{ game: Game }>()
-const emit = defineEmits<{ finish: []; leave: []; moved: [] }>()
+const emit = defineEmits<{ finish: []; moved: [] }>()
 const store = useGameStore()
 const { isCorrection } = store
 const sheet = ref(false)
@@ -61,7 +61,6 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
       <button type="button" class="btn quiet" @click="store.correctRound(game.rounds.length - 1)">Corriger</button>
       <button type="button" class="btn quiet" :aria-pressed="sheet" @click="sheet = !sheet">{{ sheet ? 'Classement' : 'Feuille de score' }}</button>
       <button v-if="nextCards && isCorrection" type="button" class="btn quiet" @click="store.nextRound()">Continuer</button>
-      <button v-else-if="nextCards" type="button" class="btn quiet" @click="$emit('leave')">Arrêter ici</button>
     </div>
   </div>
 </template>
@@ -69,7 +68,7 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
 <style scoped>
 .actions {
   display: flex;
-  justify-content: space-between;
+  justify-content: space-evenly;
 }
 .actions .btn {
   width: auto;

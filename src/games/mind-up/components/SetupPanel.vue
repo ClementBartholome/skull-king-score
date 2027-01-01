@@ -10,7 +10,7 @@ import { useMindUpStore } from '../store'
 import { objectiveUrl } from './ui'
 
 const props = defineProps<{ match: Match; round: Round; index: number }>()
-defineEmits<{ objectives: [] }>()
+const emit = defineEmits<{ objectives: [] }>()
 const store = useMindUpStore()
 
 const VALUES: ScoreValue[] = [1, 2, 3, 4, 5]
@@ -60,7 +60,7 @@ const missing = computed(() => (ordered.value ? `Choisissez ${plural(limits.valu
     </section>
   </div>
   <div class="dock">
-    <button type="button" class="btn primary" :disabled="!ready" @click="store.startCount()">{{ ready ? 'Compter les points' : missing }}</button>
+    <button type="button" class="btn primary" :disabled="!ordered" @click="ready ? store.startCount() : emit('objectives')">{{ ready ? 'Compter les points' : missing }}</button>
   </div>
 </template>
 
