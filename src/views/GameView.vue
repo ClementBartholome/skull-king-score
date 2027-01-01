@@ -8,17 +8,19 @@ import ScorePanel from '../components/ScorePanel.vue'
 import { standings } from '../domain/scoring'
 import { plural } from '../format'
 import { useGameStore } from '../stores/game'
+import { useWakeLock } from '../wakeLock'
 
 const store = useGameStore()
 const router = useRouter()
 const help = ref(false)
+useWakeLock()
 
 const game = computed(() => store.state.current)
 const round = computed(() => game.value?.rounds.at(-1))
 
 const title = computed(() => {
   if (!game.value) return ''
-  if (help.value) return 'Les bonus'
+  if (help.value) return 'Aide de jeu'
   if (game.value.phase === 'bids') return 'Les paris'
   if (game.value.phase === 'play') return 'Manche en cours'
   const [first, second] = standings(game.value)
@@ -72,7 +74,7 @@ function finish() {
       <button type="button" class="icon-btn" aria-label="Annuler le dernier geste" :disabled="help || !store.canUndo.value" @click="store.undo()">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
       </button>
-      <button type="button" class="icon-btn display question" aria-label="Combien ça rapporte ?" :aria-pressed="help" @click="help = !help">?</button>
+      <button type="button" class="icon-btn display question" aria-label="Aide de jeu" :aria-pressed="help" @click="help = !help">?</button>
     </header>
     <HelpPanel v-if="help" :settings="game.settings" @close="help = false" />
     <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${game.rounds.length}`" :game="game" :round="round" />

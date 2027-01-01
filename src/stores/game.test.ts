@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { changeTricks } from '../domain/round'
 import { totals } from '../domain/scoring'
-import { useGameStore } from './game'
+import { NOBODY, useGameStore } from './game'
 import { defaultState } from './storage'
 
 const store = useGameStore()
@@ -35,6 +35,17 @@ describe('saisie et annulation', () => {
     expect(state.current!.phase).toBe('play')
     store.undo()
     expect(state.current!.phase).toBe('bids')
+  })
+
+  it("replie les bonus au lancement de la manche, et les rouvre sur le bon joueur en annulant", () => {
+    ;[1, 0, 0].forEach((bid) => store.bid(bid))
+    store.goTo('play')
+    expect(selected.value).toBe(NOBODY)
+    selected.value = 2
+    store.act((_, round) => (round.entries[2]!.wager = 10))
+    selected.value = NOBODY
+    store.undo()
+    expect(selected.value).toBe(2)
   })
 
   it('refuse de valider une manche dont le nombre de plis est faux', () => {

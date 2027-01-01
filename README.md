@@ -9,7 +9,8 @@ Carnet de score pour les parties de Skull King, pensé pour le téléphone : on 
 - Un geste par pari, les plis sont préremplis à la valeur du pari, avec un contrôle du total des plis.
 - Tous les bonus de la boîte et de l'extension, avec le pouvoir d'Harry le Géant modifiable en cours de manche.
 - Mise de Rascal, alliances de Butin, plis détruits par un léviathan.
-- Une aide « combien ça rapporte ? » pour vérifier un score.
+- Une aide de jeu : valeur des bonus, qui remporte le pli, pouvoirs des pirates.
+- L'écran reste allumé pendant la partie.
 - Scores Skull King et Rascal.
 - Réglage des bonus quand le pari est raté.
 - Choix de la première et de la dernière manche.

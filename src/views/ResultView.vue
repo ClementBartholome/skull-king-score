@@ -168,7 +168,7 @@ ul {
   top: 88px;
   width: 136px;
   height: 200px;
-  padding: 14px;
+  padding: 14px 11px;
 }
 .place-2 .rank,
 .place-3 .rank {
@@ -177,8 +177,8 @@ ul {
 }
 .place-2 strong,
 .place-3 strong {
-  font-size: 24px;
-  max-width: 88px;
+  font-size: 21px;
+  max-width: 92px;
 }
 .place-2 {
   left: 14px;

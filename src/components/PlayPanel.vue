@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { bonusCap, canAddLoot, canUseHarry, changeTricks, cycleBonus, lootCount, removeLoot } from '../domain/round'
 import { BONUS_RULES, hasGhost, LOOT_POINTS, maxDestroyed } from '../domain/rules'
 import { isRoundValid, scoreRound, trickGap } from '../domain/scoring'
 import type { BonusKey, Game, PlayerRound, Round } from '../domain/types'
 import { plural, signed } from '../format'
-import { useGameStore } from '../stores/game'
+import { NOBODY, useGameStore } from '../stores/game'
 import { BONUS_UI } from './bonusUi'
 import ArtImage from './ArtImage.vue'
 import SegmentedControl from './SegmentedControl.vue'
+import { useSelectedRow } from './useSelectedRow'
 
 const props = defineProps<{ game: Game; round: Round }>()
 const store = useGameStore()
 
 const { selected } = store
+useSelectedRow(useTemplateRef('list'), selected)
 const pickingAlly = ref(false)
 
 const settings = computed(() => props.game.settings)
@@ -52,10 +54,18 @@ const loot = computed(() => lootCount(props.round, selected.value))
 const note = computed(() => {
   if (!score.value.made) {
     if (settings.value.scoring === 'rascal') return Math.abs(score.value.bid - score.value.tricks) === 1 ? 'Pari raté : moitié des bonus' : 'Pari raté : bonus perdus'
-    return settings.value.bonusOnMiss ? 'Pari raté : bonus comptés' : 'Pari raté : bonus non comptés'
+    return settings.value.bonusOnMiss ? 'Pari raté : comptés' : 'Pari raté : non comptés'
   }
-  return score.value.tricks === 0 ? 'Aucun pli remporté' : 'Touchez pour ajouter'
+  return score.value.tricks === 0 ? 'Aucun pli remporté' : ''
 })
+
+/** Le pari et les bonus déjà notés, pour s'y retrouver sans ouvrir le panneau. */
+function caption(index: number): string {
+  const { bid, harry } = props.round.entries[index]!
+  const { bonus, wager } = scores.value[index]!
+  const extra = bonus + wager
+  return `Pari ${harry ? `${bid} → ${bid! + harry}` : bid}${extra ? `, bonus ${signed(extra)}` : ''}`
+}
 
 const allies = computed(() => props.game.players.map((p, index) => ({ ...p, index })).filter((p) => p.index !== selected.value))
 
@@ -71,13 +81,15 @@ const harryOptions = computed(() =>
   ([-1, 0, 1] as const).map((value) => ({ value, text: signed(value), disabled: !canUseHarry(props.round, selected.value, value) })),
 )
 
-function select(index: number) {
-  selected.value = index
+/** Ouvre les bonus d'un joueur ; un second appui les referme. */
+function toggle(index: number) {
+  selected.value = selected.value === index ? NOBODY : index
   pickingAlly.value = false
 }
 
 function tricks(index: number, delta: number) {
-  select(index)
+  // Panneau ouvert, il suit le joueur ; fermé, il le reste pour laisser voir toute la table.
+  if (selected.value !== NOBODY && selected.value !== index) toggle(index)
   const next = scores.value[index]!.tricks + delta
   if (next >= 0 && next <= props.round.cards) store.act((_, round) => changeTricks(round, index, delta))
 }
@@ -115,14 +127,13 @@ function destroy() {
     </button>
   </div>
 
-  <div class="scroll list">
+  <div ref="list" class="scroll list">
     <div v-for="(player, i) in game.players" :key="i" class="row paper" :class="{ selected: selected === i }">
-      <button type="button" class="who" :aria-pressed="selected === i" @click="select(i)">
+      <button type="button" class="who" :aria-expanded="selected === i" :aria-label="`Bonus de ${player.name}, ${caption(i)}`" @click="toggle(i)">
         <span class="swatch" :style="{ background: player.color }" />
         <span>
           <strong>{{ player.name }}</strong>
-          <small v-if="round.entries[i]!.harry" class="changed">Pari {{ round.entries[i]!.bid }} → {{ scores[i]!.bid }} (Harry)</small>
-          <small v-else>Pari {{ scores[i]!.bid }}</small>
+          <small :class="{ changed: round.entries[i]!.harry }">{{ caption(i) }}</small>
         </span>
       </button>
       <button type="button" class="step" :aria-label="`${player.name} : un pli de moins`" :disabled="scores[i]!.tricks === 0" @click="tricks(i, -1)">−</button>
@@ -143,10 +154,14 @@ function destroy() {
         <button type="button" class="btn quiet" @click="pickingAlly = false">Retour aux bonus</button>
       </div>
     </div>
+    <p v-else-if="selected === NOBODY" class="tip">Touchez un joueur pour noter ses bonus.</p>
     <div v-else class="panel">
       <div class="head">
         <h2>Bonus de {{ game.players[selected]!.name }}</h2>
         <span>{{ note }}</span>
+        <button type="button" class="close" aria-label="Refermer les bonus" @click="selected = NOBODY">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+        </button>
       </div>
       <div class="tiles">
         <button
@@ -220,6 +235,7 @@ function destroy() {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  scroll-padding: 6px;
 }
 .row {
   flex: none;
@@ -309,10 +325,26 @@ function destroy() {
 .head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
+.close {
+  flex: none;
+  width: 44px;
+  height: 36px;
+  margin: -6px -10px -6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tip {
+  font-size: 15px;
+  color: var(--soft);
+  text-align: center;
+  text-wrap: balance;
+}
 .head h2 {
+  flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

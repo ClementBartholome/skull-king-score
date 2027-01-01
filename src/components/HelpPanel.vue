@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { GameSettings } from '../domain/types'
 import { useGameStore } from '../stores/game'
 import ArtImage from './ArtImage.vue'
-import { helpRows } from './bonusUi'
+import { helpRows, powerRows, trickRows } from './bonusUi'
 import SegmentedControl from './SegmentedControl.vue'
 
 const props = defineProps<{ settings: GameSettings }>()
 defineEmits<{ close: [] }>()
+
+type Topic = 'bonus' | 'tricks' | 'powers'
+const topic = ref<Topic>('bonus')
+const topics = computed(() => [
+  { value: 'bonus' as const, text: 'Bonus' },
+  { value: 'tricks' as const, text: 'Qui gagne ?' },
+  ...(props.settings.piratePowers ? [{ value: 'powers' as const, text: 'Pouvoirs' }] : []),
+])
 
 const bonusOnMiss = computed({
   get: () => props.settings.bonusOnMiss,
@@ -16,22 +24,37 @@ const bonusOnMiss = computed({
 </script>
 
 <template>
-  <div class="scroll list">
-    <div v-if="settings.scoring === 'skull-king'" class="rule">
-      <span>Bonus quand le pari est raté</span>
-      <SegmentedControl v-model="bonusOnMiss" label="Bonus quand le pari est raté" :options="[{ value: false, text: 'Non comptés' }, { value: true, text: 'Comptés' }]" />
-    </div>
-    <p v-else class="rule">À un pli d'écart, la moitié des bonus. Au-delà, rien.</p>
-    <div v-for="row in helpRows(settings)" :key="row.title" class="row paper">
-      <ArtImage :name="row.art" :size="38" />
-      <span class="text"><strong>{{ row.title }}</strong><small>{{ row.detail }}</small></span>
-      <span class="value display" :class="{ none: row.value === '0' }">{{ row.value }}</span>
-    </div>
+  <div class="topics"><SegmentedControl v-model="topic" label="Sujet de l'aide" :options="topics" /></div>
+  <div :key="topic" class="scroll list">
+    <template v-if="topic === 'bonus'">
+      <div v-if="settings.scoring === 'skull-king'" class="rule">
+        <span>Bonus quand le pari est raté</span>
+        <SegmentedControl v-model="bonusOnMiss" label="Bonus quand le pari est raté" :options="[{ value: false, text: 'Non comptés' }, { value: true, text: 'Comptés' }]" />
+      </div>
+      <p v-else class="rule">À un pli d'écart, la moitié des bonus. Au-delà, rien.</p>
+    </template>
+    <p v-else-if="topic === 'powers'" class="rule">Le pouvoir s'utilise dès que vous remportez un pli avec ce pirate.</p>
+    <template v-if="topic === 'powers'">
+      <div v-for="row in powerRows(settings)" :key="row.name" class="row paper">
+        <ArtImage name="pirate" :size="38" />
+        <span class="text"><strong>{{ row.name }}</strong><small>{{ row.detail }}</small></span>
+      </div>
+    </template>
+    <template v-else>
+      <div v-for="row in topic === 'bonus' ? helpRows(settings) : trickRows(settings)" :key="row.title" class="row paper">
+        <ArtImage :name="row.art" :size="38" />
+        <span class="text"><strong>{{ row.title }}</strong><small>{{ row.detail }}</small></span>
+        <span v-if="row.value" class="value display" :class="{ none: row.value === '0' }">{{ row.value }}</span>
+      </div>
+    </template>
   </div>
   <div class="dock"><button type="button" class="btn primary" @click="$emit('close')">Revenir à la partie</button></div>
 </template>
 
 <style scoped>
+.topics {
+  padding: 0 16px 8px;
+}
 .list {
   padding: 4px 16px 10px;
   display: flex;
