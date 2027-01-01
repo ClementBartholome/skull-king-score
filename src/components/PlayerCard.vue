@@ -8,7 +8,7 @@ const initial = computed(() => [...props.name.trim()][0]?.toLocaleUpperCase('fr'
 /** Lettre foncée sur une couleur claire, et l'inverse. */
 const letter = computed(() => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(props.color.slice(i, i + 2), 16)) as [number, number, number]
-  return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '#16231f' : '#fffdf8'
+  return 0.299 * r + 0.587 * g + 0.114 * b > 120 ? '#16231f' : '#fffdf8'
 })
 </script>
 

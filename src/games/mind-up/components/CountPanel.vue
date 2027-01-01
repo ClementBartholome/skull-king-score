@@ -280,7 +280,7 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
 .tabs strong {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   font-size: 18px;
 }
 .objective {
