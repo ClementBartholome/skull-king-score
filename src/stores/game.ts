@@ -79,9 +79,7 @@ function removeFromCrew(name: string): void {
 
 /** Joueurs à proposer pour une nouvelle partie : la dernière tablée, sinon tous les joueurs connus. */
 function suggestedPlayers(): Player[] {
-  const game = state.current ?? state.history[0]
-  const names = state.lastTable.length ? state.lastTable : (game?.players.map((p) => p.name) ?? [])
-  const known = names.flatMap((name) => state.crew.find((p) => p.name === name) ?? [])
+  const known = state.lastTable.flatMap((name) => state.crew.find((p) => p.name === name) ?? [])
   return (known.length ? known : state.crew).slice(0, MAX_PLAYERS)
 }
 

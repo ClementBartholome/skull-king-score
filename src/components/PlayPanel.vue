@@ -110,7 +110,7 @@ function destroy() {
     <button type="button" class="edit" aria-label="Modifier les paris" @click="store.goTo('bids')">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4" /></svg>Paris
     </button>
-    <button v-if="destroyable" type="button" :aria-pressed="round.destroyed > 0" @click="destroy">
+    <button v-if="destroyable" type="button" :aria-pressed="round.destroyed > 0" :aria-label="round.destroyed ? `Plis détruits : ${round.destroyed}` : undefined" @click="destroy">
       <ArtImage name="leviathan" :size="30" />{{ round.destroyed ? plural(round.destroyed, 'détruit') : 'Pli détruit' }}
     </button>
   </div>

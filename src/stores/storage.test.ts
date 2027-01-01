@@ -24,6 +24,12 @@ describe('sauvegarde altérée', () => {
   }
   const current = (patch: object) => parseState(JSON.stringify({ current: { ...game, ...patch } })).current
 
+  it('déduit la dernière tablée des sauvegardes de la première version', () => {
+    const table = (saved: object) => parseState(JSON.stringify(saved)).lastTable
+    expect(table({ history: [game] })).toEqual(['A', 'B'])
+    expect(table({ history: [game], lastTable: ['B'] })).toEqual(['B'])
+  })
+
   it('garde une partie correcte', () => expect(current({})).toEqual(game))
 
   it.each([
