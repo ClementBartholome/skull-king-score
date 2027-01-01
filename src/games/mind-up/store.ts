@@ -1,4 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
+import { mergeGames } from '../../backup'
 import { keyOf } from '../../domain/stats'
 import type { Player } from '../../domain/types'
 import { useGameStore } from '../../stores/game'
@@ -7,7 +8,7 @@ import {
 } from './domain/match'
 import { MAX_PLAYERS } from './domain/scoring'
 import type { ObjectiveId, PlayerRound, Round } from './domain/types'
-import { loadState, parseState, saveState, STORAGE_KEY } from './storage'
+import { loadState, type MindUpState, parseState, saveState, STORAGE_KEY } from './storage'
 
 const MAX_UNDO = 60
 
@@ -232,12 +233,25 @@ function remove(id: string): void {
   state.history = state.history.filter((m) => m.id !== id)
 }
 
+/** Ajoute le contenu d'une sauvegarde. Renvoie le nombre de parties ajoutées. */
+function restore(saved: MindUpState): number {
+  const isNew = !state.current && !state.history.length
+  const { current, history, added } = mergeGames(state, saved)
+  if (!state.current && current) {
+    selected.value = firstToCount(current)
+    state.announcing = saved.announcing
+  }
+  Object.assign(state, { current, history })
+  if (isNew) state.objectiveMode = saved.objectiveMode
+  return added
+}
+
 const canUndo = computed(() => past.value.length > 0)
 
 export function useMindUpStore() {
   return {
     state, selected, saveFailed, canUndo, isCorrection, isLogged, isUntouched, canStop, wouldLoseMatch,
-    suggestedPlayers, start, finish, stop, discard, resume, remove,
+    suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
     act, undo, editEntry, pickObjective, startCount, backToSetup, countNext, decide, closeRound, correctRound, join, nextRound,
   }
 }

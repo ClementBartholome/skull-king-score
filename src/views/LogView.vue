@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import PlayerCard from '../components/PlayerCard.vue'
+import BackupPanel from '../components/BackupPanel.vue'
 import ArtImage from '../components/ArtImage.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { standings } from '../domain/scoring'
@@ -124,6 +125,8 @@ const games = computed(() => {
           <span class="display">{{ points(game.best) }}</span>
         </RouterLink>
       </template>
+
+      <BackupPanel />
     </div></div>
   </main>
 </template>

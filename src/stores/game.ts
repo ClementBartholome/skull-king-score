@@ -1,10 +1,11 @@
 import { computed, reactive, ref, watch } from 'vue'
+import { mergeCrew, mergeGames } from '../backup'
 import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
 import { keyOf } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { completedRounds, isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
-import { loadState, parseState, saveState, STORAGE_KEY } from './storage'
+import { type AppState, loadState, parseState, saveState, STORAGE_KEY } from './storage'
 
 const PLAYER_COLORS = ['#d4472f', '#2b6fc2', '#e0a010', '#7a4bb0', '#2a2f36', '#d6679b', '#2fa38d', '#8c5a34', '#7f8f1f', '#5b7a92']
 const MAX_UNDO = 60
@@ -234,12 +235,24 @@ function remove(id: string): void {
   state.history = state.history.filter((g) => g.id !== id)
 }
 
+/** Ajoute le contenu d'une sauvegarde. Renvoie le nombre de parties ajoutées. */
+function restore(saved: AppState): number {
+  const isNew = !state.current && !state.history.length
+  const { current, history, added } = mergeGames(state, saved)
+  if (!state.current && current) selected.value = initialSelection(current)
+  Object.assign(state, { current, history, crew: mergeCrew(state.crew, saved.crew) })
+  if (!state.lastTable.length) state.lastTable = saved.lastTable
+  // Sur un nouveau téléphone, la tablée retrouve aussi ses réglages.
+  if (isNew) state.settings = saved.settings
+  return added
+}
+
 const canUndo = computed(() => past.value.length > 0)
 
 export function useGameStore() {
   return {
     state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, isUntouched, canStop,
-    addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove,
+    addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
     act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }
 }
