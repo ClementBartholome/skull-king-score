@@ -22,6 +22,9 @@ const filter = computed<Filter>(() => (both.value ? chosen.value : mindUp.histor
 
 const skullKingPlayers = computed(() => playerStats(skullKing.history))
 const mindUpPlayers = computed(() => mindUpStats(mindUp.history))
+/** La couleur du pion, d'après la partie la plus récente où joue chaque prénom. */
+const colors = computed(() => new Map([...mindUp.history, ...skullKing.history].reverse().flatMap((game) => game.players.map((p) => [keyOf(p.name), p.color] as const))))
+const colorOf = (name: string): string => colors.value.get(keyOf(name)) ?? '#8c5a34'
 const percent = (made: number, bids: number) => (bids ? Math.round((100 * made) / bids) : 0)
 
 /** Parties gagnées par joueur, tous jeux confondus. Un même prénom désigne le même joueur. */
@@ -68,7 +71,7 @@ const games = computed(() => {
 
 <template>
   <main class="screen">
-    <div class="scroll content">
+    <div class="scroll cover"><div class="page">
       <header>
         <div>
           <h1>Carnet de bord</h1>
@@ -87,10 +90,10 @@ const games = computed(() => {
       <template v-else>
         <SegmentedControl v-if="both" v-model="chosen" label="Jeu" :options="[{ value: 'all', text: 'Tous' }, { value: 'skull-king', text: 'Skull King' }, { value: 'mind-up', text: 'Mind Up' }]" />
 
-        <section v-if="filter === 'all'" class="wins paper">
+        <section v-if="filter === 'all'" class="wins">
           <h2>Parties gagnées</h2>
           <p v-for="p in wins" :key="p.name">
-            <strong>{{ p.name }}</strong>
+            <span class="swatch" :style="{ background: colorOf(p.name) }" /><strong>{{ p.name }}</strong>
             <span class="stack" aria-hidden="true">
               <span v-if="p.skullKing" class="skull-king" :style="{ width: `${(100 * p.skullKing) / mostWins}%` }" />
               <span v-if="p.mindUp" class="mind-up" :style="{ width: `${(100 * p.mindUp) / mostWins}%` }" />
@@ -101,14 +104,14 @@ const games = computed(() => {
         </section>
         <template v-else-if="filter === 'skull-king'">
           <section v-for="s in skullKingPlayers" :key="s.name" class="player">
-            <p class="line"><strong>{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
+            <p class="line"><span class="swatch" :style="{ background: colorOf(s.name) }" /><strong class="name">{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
             <div class="bar" aria-hidden="true"><div :style="{ width: `${percent(s.bidsMade, s.bids)}%` }" /></div>
             <p class="detail">{{ percent(s.bidsMade, s.bids) }} % de paris tenus, {{ plural(s.games, 'partie') }}, record {{ points(s.best) }}</p>
           </section>
         </template>
         <template v-else>
           <section v-for="s in mindUpPlayers" :key="s.name" class="player">
-            <p class="line"><strong>{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
+            <p class="line"><span class="swatch" :style="{ background: colorOf(s.name) }" /><strong class="name">{{ s.name }}</strong><strong>{{ plural(s.wins, 'victoire') }}</strong></p>
             <p class="detail">{{ plural(s.games, 'partie') }}, record {{ points(s.best) }}</p>
           </section>
         </template>
@@ -120,13 +123,27 @@ const games = computed(() => {
           <span class="display">{{ points(game.best) }}</span>
         </RouterLink>
       </template>
-    </div>
+    </div></div>
   </main>
 </template>
 
 <style scoped>
-.content {
-  padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
+/* Le carnet de l'étagère, ouvert : reliure bleue, page en papier et sa marge rouge. */
+.cover {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom)) 20px;
+  background: linear-gradient(90deg, #1c4f68 14px, #2b6f8f 14px);
+}
+.page {
+  --soft: var(--muted);
+  --felt-light: #2b6f8f;
+  --felt-deep: #e3d7bf;
+  flex: 1 0 auto;
+  border-radius: 4px 12px 12px 4px;
+  background: linear-gradient(90deg, transparent 15px, #e9a79d 15px 17px, transparent 17px) #fbf5e8;
+  color: var(--ink);
+  padding: 16px 16px 24px 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -159,9 +176,22 @@ header p,
 }
 .line {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
   font-size: 17px;
+}
+.page .swatch {
+  width: 10px;
+  height: 26px;
+}
+.line .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page .icon-btn {
+  background: #2b6f8f;
 }
 .bar {
   height: 14px;
@@ -211,7 +241,8 @@ h2 {
   font-size: 22px;
 }
 .wins {
-  padding: 14px 16px 10px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--felt-deep);
 }
 .wins h2 {
   margin: 0;
@@ -223,7 +254,7 @@ h2 {
   min-height: 42px;
 }
 .wins strong {
-  width: 84px;
+  width: 72px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import ArtImage from '../../../components/ArtImage.vue'
 import JoinPanel from '../../../components/JoinPanel.vue'
+import { useRankingReveal } from '../../../components/useRankingReveal'
 import { plural, points, signed } from '../../../format'
 import { completedRounds, isLastRound, type Match, matchStandings } from '../domain/match'
 import { handSize, MAX_PLAYERS, ROUND_COUNT, scoreRound } from '../domain/scoring'
@@ -28,7 +29,16 @@ async function closeJoin() {
 const detail = (player: number): string =>
   props.match.rounds.at(-1)!.entries[player]!.absent ? 'Rejoint la partie' : completedRounds(props.match).map((round, i) => (round.entries[player]!.absent ? '–' : signed(scores.value[i]![player]!.total))).join('  ')
 
-const ranking = computed(() => matchStandings(props.match))
+const final = computed(() => matchStandings(props.match))
+const previous = computed(() => matchStandings({ ...props.match, rounds: props.match.rounds.slice(0, -1) }))
+const revealed = useRankingReveal(`${props.match.id}-${props.match.rounds.length}`, props.match.rounds.length > 1 && !isCorrection.value)
+const ranking = computed(() => (revealed.value ? final.value : previous.value))
+/** Places gagnées ou perdues sur la manche. */
+const climb = (player: number): number => {
+  if (!revealed.value || props.match.rounds.length < 2 || props.match.rounds.at(-1)!.entries[player]!.absent) return 0
+  const rankIn = (list: typeof final.value) => list.find((s) => s.index === player)!.rank
+  return rankIn(previous.value) - rankIn(final.value)
+}
 const scores = computed(() => completedRounds(props.match).map(scoreRound))
 const over = computed(() => isLastRound(props.match))
 const canJoin = computed(() => !over.value && !isCorrection.value && props.match.players.length < MAX_PLAYERS)
@@ -43,18 +53,18 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
     <p class="hint">Touchez une manche pour la corriger.</p>
     <RoundTable :match="match" @correct="store.correctRound" />
   </div>
-  <div v-else class="scroll list">
+  <TransitionGroup v-else tag="div" name="rank" class="scroll list">
     <div v-for="{ index, rank, total } in ranking" :key="index" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
       <span class="swatch" :style="{ background: match.players[index]!.color }" />
       <span class="who">
-        <strong>{{ match.players[index]!.name }}</strong>
+        <strong>{{ match.players[index]!.name }} <span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
         <small>{{ detail(index) }}</small>
       </span>
       <ArtImage v-if="rank === 1" name="mentaliste-roi" :size="58" />
       <span class="total display">{{ points(total) }}</span>
     </div>
-  </div>
+  </TransitionGroup>
   <JoinPanel v-if="joining && canJoin" :players="match.players" @join="store.join" @close="closeJoin" />
   <div v-else class="dock">
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
@@ -67,6 +77,15 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
 </template>
 
 <style scoped>
+.rank-move {
+  transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.climb {
+  color: var(--good);
+}
+.climb.down {
+  color: var(--bad);
+}
 .list {
   display: flex;
   flex-direction: column;

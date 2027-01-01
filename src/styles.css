@@ -16,6 +16,9 @@
   --soft: #cfe6df;
   --dash: #9cc9be;
   --gold: #ffc94a;
+  --gold-edge: #b97a12;
+  /* Motif imprimé sur le tapis, à peine plus sombre que lui. */
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg opacity='.13'%3E%3Cg transform='translate%2842 42%29 rotate%28-14%29'%3E%3Cpath d='M0-13V15M-7-6H7M-14 5C-13 12-7 15 0 15C7 15 13 12 14 5'/%3E%3Ccircle cy='-17' r='4'/%3E%3C/g%3E%3Cg transform='translate%28126 42%29 rotate%2810%29'%3E%3Cpath d='M0-14L3-3L14 0L3 3L0 14L-3 3L-14 0L-3-3Z'/%3E%3C/g%3E%3Cg transform='translate%2842 126%29 rotate%288%29'%3E%3Cpath d='M0-14C-10-14-15-8-15-1C-15 4-12 7-9 8V14H9V8C12 7 15 4 15-1C15-8 10-14 0-14Z'/%3E%3Ccircle cx='-6' cy='-1' r='2.5'/%3E%3Ccircle cx='6' cy='-1' r='2.5'/%3E%3Cpath d='M-3 14V9M3 14V9'/%3E%3C/g%3E%3Cg transform='translate%28126 126%29 rotate%28-6%29'%3E%3Cpath d='M-15 13L11-13Q15-16 16-20Q11-18 8-15M15 13L-11-13Q-15-16-16-20Q-11-18-8-15M-16 6L-8 14M16 6L8 14'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   --red: #c62f22;
   --bad: #a3281c;
   --good: #0d6b59;
@@ -25,6 +28,7 @@
 
 /* Chaque jeu a son tapis ; les écrans communs ont le bois de l'étagère. */
 :root[data-theme='mind-up'] {
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg opacity='.13'%3E%3Cg transform='translate%2842 42%29 rotate%28-10%29'%3E%3Cpath d='M-20 0Q0-20 20 0Q0 20-20 0Z'/%3E%3Ccircle r='6'/%3E%3Cpath d='M0-16V-22M-13-12L-17-17M13-12L17-17'/%3E%3C/g%3E%3Cg transform='translate%28126 42%29 rotate%2812%29'%3E%3Cpath d='M-13-10H13L0 12Z'/%3E%3C/g%3E%3Cg transform='translate%2842 126%29 rotate%2810%29'%3E%3Cpath d='M0-14L12-7V7L0 14L-12 7V-7Z'/%3E%3C/g%3E%3Cg transform='translate%28126 126%29 rotate%28-8%29'%3E%3Cpath d='M-12-12H12V12H-12Z'/%3E%3Ccircle r='5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   --felt: #6d1521;
   --felt-deep: #450a13;
   --felt-light: #8d2a37;
@@ -33,6 +37,7 @@
 }
 
 :root[data-theme='shelf'] {
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='160' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg opacity='.13'%3E%3Cpath stroke-width='2' d='M0 20H90M120 20H220M0 52H30M60 52H170M200 52H220M0 84H140M0 84M170 84H220M0 116H60M90 116H220M0 148H110M140 148H190'/%3E%3C/g%3E%3C/svg%3E");
   --felt: #4a2c1b;
   --felt-deep: #2e1a0f;
   --felt-light: #6b432b;
@@ -55,7 +60,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--felt);
+  background: var(--felt) var(--motif);
   color: #fff;
   font: 500 16px/1.4 Figtree, system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -109,8 +114,7 @@ button:disabled {
   cursor: default;
 }
 
-button:not(:disabled):active,
-a.btn:active {
+button:not(:disabled):active {
   transform: scale(0.97);
 }
 
@@ -142,6 +146,22 @@ a.btn:active {
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
 }
 
+/* Surpiqûre du bord du tapis. Un dialogue garde sa position fixe. */
+.dock:not(dialog) {
+  position: relative;
+}
+.dock::before {
+  content: '';
+  position: absolute;
+  inset: 5px 8px auto;
+  height: 15px;
+  border-top: 2px dashed var(--dash);
+  border-radius: 15px 15px 0 0;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Un bouton est un jeton épais, qui s'enfonce sous le doigt. */
 .btn {
   display: flex;
   align-items: center;
@@ -149,8 +169,9 @@ a.btn:active {
   width: 100%;
   min-height: 54px;
   padding: 6px 18px;
-  border-radius: 27px;
+  border-radius: 14px;
   background: var(--felt-light);
+  box-shadow: 0 4px 0 var(--edge, rgb(0 0 0 / 0.35));
   color: #fff;
   font-weight: 700;
   font-size: 17px;
@@ -158,18 +179,35 @@ a.btn:active {
   text-decoration: none;
 }
 
+a.btn:active,
+button.btn:not(:disabled):active {
+  box-shadow: 0 1px 0 var(--edge, rgb(0 0 0 / 0.35));
+  transform: translateY(3px);
+}
+
 .btn.primary {
+  --edge: var(--gold-edge);
   background: var(--gold);
   color: var(--ink);
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 1.15;
 }
 
 .btn:disabled {
+  box-shadow: none;
   background: var(--felt-light);
   color: var(--soft);
 }
 
 .btn.quiet:disabled {
   opacity: 0.45;
+}
+
+a.btn.quiet,
+button.btn.quiet,
+button.btn.quiet:not(:disabled):active {
+  box-shadow: none;
 }
 
 .btn.quiet {

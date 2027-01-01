@@ -8,6 +8,7 @@ import { aboutTime, plural, points, signed } from '../format'
 import { useGameStore } from '../stores/game'
 import ArtImage from './ArtImage.vue'
 import JoinPanel from './JoinPanel.vue'
+import { useRankingReveal } from './useRankingReveal'
 import ScoreSheet from './ScoreSheet.vue'
 
 const props = defineProps<{ game: Game }>()
@@ -26,7 +27,16 @@ async function closeJoin() {
   joinButton.value?.focus()
 }
 
-const ranking = computed(() => standings(props.game))
+const final = computed(() => standings(props.game))
+const previous = computed(() => standings({ ...props.game, rounds: props.game.rounds.slice(0, -1) }))
+const revealed = useRankingReveal(`${props.game.id}-${props.game.rounds.length}`, props.game.rounds.length > 1 && !isCorrection.value)
+const ranking = computed(() => (revealed.value ? final.value : previous.value))
+/** Places gagnées ou perdues sur la manche. */
+const climb = (player: number): number => {
+  if (!revealed.value || props.game.rounds.length < 2 || props.game.rounds.at(-1)!.entries[player]!.absent) return 0
+  const rankIn = (list: typeof final.value) => list.find((s) => s.index === player)!.rank
+  return rankIn(previous.value) - rankIn(final.value)
+}
 const last = computed(() => scoreRound(props.game.rounds.at(-1)!, props.game.settings))
 const left = computed(() => props.game.plan.length - props.game.rounds.length)
 const nextCards = computed(() => props.game.plan[props.game.rounds.length])
@@ -39,19 +49,19 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
     <button v-if="game.players.length < MAX_PLAYERS" ref="joinButton" type="button" :aria-expanded="joining" aria-label="Ajouter un joueur qui arrive" @click="joining = !joining">+ Joueur</button>
   </div>
   <div v-if="sheet" class="scroll list"><ScoreSheet :game="game" @correct="store.correctRound" /></div>
-  <div v-else class="scroll list">
+  <TransitionGroup v-else tag="div" name="rank" class="scroll list">
     <div v-for="{ index, rank, total } in ranking" :key="index" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
       <span class="swatch" :style="{ background: game.players[index]!.color }" />
       <span class="who">
-        <strong>{{ game.players[index]!.name }}</strong>
+        <strong>{{ game.players[index]!.name }} <span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
         <small v-if="last[index]!.absent">Rejoint la partie</small>
         <small v-else :class="{ negative: last[index]!.total < 0 }">{{ signed(last[index]!.total) }} sur la manche</small>
       </span>
       <ArtImage v-if="rank === 1" name="capitaine" :size="48" />
       <span class="total display">{{ points(total) }}</span>
     </div>
-  </div>
+  </TransitionGroup>
   <JoinPanel v-if="joining" :players="game.players" @join="store.join" @close="closeJoin" />
   <div v-else class="dock">
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
@@ -66,6 +76,15 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
 </template>
 
 <style scoped>
+.rank-move {
+  transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+.climb {
+  color: var(--good);
+}
+.climb.down {
+  color: var(--bad);
+}
 .actions {
   display: flex;
   justify-content: space-evenly;
