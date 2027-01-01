@@ -226,7 +226,7 @@ describe('fin de partie et correction', () => {
 
 describe("équipage proposé pour une nouvelle partie", () => {
   const names = () => store.suggestedPlayers().map((p) => p.name)
-  beforeEach(() => ['Zoé', 'Léa', 'Hugo', 'Inès'].forEach(store.addToCrew))
+  beforeEach(() => ['Zoé', 'Léa', 'Hugo', 'Inès'].forEach((name) => store.addToCrew(name)))
 
   it("reprend la dernière tablée, dans l'ordre, même si la partie a été supprimée", () => {
     playRound(1, 0, 0)
@@ -243,5 +243,40 @@ describe("équipage proposé pour une nouvelle partie", () => {
     state.current = null
     state.lastTable = []
     expect(names()).toEqual(['Zoé', 'Léa', 'Hugo', 'Inès'])
+  })
+})
+
+describe('restauration', () => {
+  /** Ce que contiendrait un fichier fait maintenant. */
+  const saved = () => JSON.parse(JSON.stringify(state)) as typeof state
+
+  it('rend à un nouveau téléphone la partie en cours, les joueurs, la tablée et les réglages', () => {
+    state.crew = [...players]
+    playRound(1, 0, 0)
+    store.nextRound()
+    store.bid(1)
+    const backup = saved()
+    Object.assign(state, defaultState())
+    expect(store.restore(backup)).toEqual({ added: 1, resumed: true, waiting: null })
+    expect(state.current!.rounds).toHaveLength(2)
+    expect([selected.value, state.lastTable, state.settings.toCards]).toEqual([1, ['Léa', 'Hugo', 'Inès'], 2])
+    expect(state.crew).toHaveLength(3)
+  })
+
+  it('laisse la partie ouverte, son annulation et ses réglages', () => {
+    const backup = { ...saved(), settings: { ...state.settings, toCards: 7 } }
+    store.discard()
+    store.start(players, { ...state.settings, fromCards: 1, toCards: 2 })
+    store.bid(1)
+    const open = state.current!.id
+    expect(store.restore(backup).waiting).toBe('other')
+    expect([state.current!.id, store.canUndo.value, state.settings.toCards, selected.value]).toEqual([open, true, 2, 1])
+  })
+
+  it('donne une autre couleur au joueur restauré si la sienne est prise', () => {
+    state.crew = [{ name: 'Léa', color: '#d4472f' }]
+    store.restore({ ...saved(), crew: [{ name: 'Tom', color: '#d4472f' }, { name: 'Zoé', color: '#2b6fc2' }, { name: 'léa', color: '#2a2f36' }] })
+    expect(state.crew.map(({ name }) => name)).toEqual(['Léa', 'Tom', 'Zoé'])
+    expect(new Set(state.crew.map(({ color }) => color)).size).toBe(3)
   })
 })

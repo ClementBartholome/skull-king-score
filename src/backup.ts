@@ -1,5 +1,3 @@
-import { keyOf } from './domain/stats'
-import type { Player } from './domain/types'
 import { parseState as parseMindUp, type MindUpState } from './games/mind-up/storage'
 import { parseState as parseSkullKing, type AppState } from './stores/storage'
 
@@ -60,21 +58,40 @@ export function readBackup(text: string): Backup | BackupError {
   return { skullKing, mindUp, unreadable }
 }
 
+export interface Restored {
+  /** Parties ajoutées, celle en cours comprise. */
+  added: number
+  /** La partie en cours du fichier a repris sa place. */
+  resumed: boolean
+  /**
+   * Ce que la partie ouverte ici a empêché de reprendre : la partie en cours du fichier (`other`),
+   * ou la version terminée de la même partie (`same`).
+   */
+  waiting: 'other' | 'same' | null
+}
+
 /**
  * Ajoute les parties sauvegardées à celles du téléphone, sans rien remplacer ni effacer.
  * Une partie présente des deux côtés garde la version du téléphone.
  */
-export function mergeGames<T extends Saved>(here: Shelf<T>, saved: Shelf<T>): Shelf<T> & { added: number } {
-  const known = new Set(here.history.map(({ id }) => id))
-  const missing = saved.history.filter(({ id }) => !known.has(id) && known.add(id))
+export function mergeGames<T extends Saved>(here: Shelf<T>, saved: Shelf<T>): Shelf<T> & Restored {
+  const logged = new Set(here.history.map(({ id }) => id))
+  const open = here.current && !logged.has(here.current.id) ? here.current.id : null
+  const seen = new Set(logged)
+  // Ranger ici la version terminée de la partie ouverte la ferait écraser à la fin de celle-ci.
+  const missing = saved.history.filter(({ id }) => id !== open && !seen.has(id) && seen.add(id))
   const dateOf = (game: T): string => game.finishedAt ?? game.startedAt
   const history = missing.length ? [...here.history, ...missing].sort((a, b) => dateOf(b).localeCompare(dateOf(a))) : here.history
-  // Une partie en cours ne reprend sa place que si elle est libre, et si la partie n'a pas été terminée depuis.
-  const resumed = !here.current && saved.current && !known.has(saved.current.id) ? saved.current : null
-  return { current: here.current ?? resumed, history, added: missing.length + Number(!!resumed) }
-}
-
-export function mergeCrew(here: readonly Player[], saved: readonly Player[]): Player[] {
-  const known = new Set(here.map(({ name }) => keyOf(name)))
-  return [...here, ...saved.filter(({ name }) => !known.has(keyOf(name)) && known.add(keyOf(name)))]
+  // Une partie terminée depuis sur ce téléphone ne se rouvre pas. Une partie reprise du carnet peut être aussi dans l'historique du fichier.
+  const ongoing = saved.current && !logged.has(saved.current.id) ? saved.current : null
+  const resumed = !here.current && !!ongoing
+  const finishedThere = saved.history.some(({ id }) => id === open)
+  const blocked = !!here.current && !!ongoing && ongoing.id !== here.current.id
+  return {
+    current: here.current ?? ongoing,
+    history,
+    added: missing.length + Number(resumed && !seen.has(ongoing!.id)),
+    resumed,
+    waiting: finishedThere ? 'same' : blocked ? 'other' : null,
+  }
 }

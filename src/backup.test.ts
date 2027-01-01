@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backupName, mergeCrew, mergeGames, readBackup, writeBackup } from './backup'
+import { backupName, mergeGames, readBackup, writeBackup } from './backup'
 import { createRound } from './domain/round'
 import type { Game } from './domain/types'
 import { defaultState as mindUpState } from './games/mind-up/storage'
@@ -42,11 +42,11 @@ describe('restauration', () => {
   it('garde la version du téléphone quand la partie existe des deux côtés', () => {
     const here = game('a', 1)
     const merged = mergeGames({ current: null, history: [here] }, { current: null, history: [{ ...here, dealer: 1 }] })
-    expect(merged).toEqual({ current: null, history: [here], added: 0 })
+    expect(merged).toMatchObject({ current: null, history: [here], added: 0, waiting: null })
   })
   it('ne remplace jamais la partie en cours', () => {
     const here = game('a', 1, false)
-    expect(mergeGames({ current: here, history: [] }, { current: game('b', 2, false), history: [] })).toEqual({ current: here, history: [], added: 0 })
+    expect(mergeGames({ current: here, history: [] }, { current: game('b', 2, false), history: [] })).toMatchObject({ current: { id: 'a' }, history: [], added: 0, resumed: false, waiting: 'other' })
   })
   it('reprend la partie en cours si la place est libre', () => {
     expect(mergeGames({ current: null, history: [] }, { current: game('b', 2, false), history: [] })).toMatchObject({ current: { id: 'b' }, added: 1 })
@@ -54,8 +54,16 @@ describe('restauration', () => {
   it('ne rouvre pas une partie terminée depuis', () => {
     expect(mergeGames({ current: null, history: [game('a', 1)] }, { current: game('a', 1, false), history: [] })).toMatchObject({ current: null, added: 0 })
   })
-  it('réunit les joueurs sans doublon', () => {
-    const [lea, tom] = [{ name: 'Léa', color: '#111' }, { name: 'Tom', color: '#222' }]
-    expect(mergeCrew([lea], [{ name: ' léa', color: '#333' }, tom])).toEqual([lea, tom])
+  it('reprend une partie rouverte du carnet, avec ses nouvelles manches', () => {
+    const longer = { ...game('a', 1, false), dealer: 1 }
+    expect(mergeGames({ current: null, history: [] }, { current: longer, history: [game('a', 1)] })).toMatchObject({ current: longer, history: [{ id: 'a' }], added: 1, resumed: true })
+  })
+  it('signale la version terminée de la partie ouverte, sans la ranger à côté', () => {
+    const merged = mergeGames({ current: game('a', 1, false), history: [] }, { current: null, history: [game('a', 1), game('b', 2)] })
+    expect(merged).toMatchObject({ current: { id: 'a' }, history: [{ id: 'b' }], added: 1, waiting: 'same' })
+  })
+  it("ne signale rien si l'on restaure la partie déjà ouverte", () => {
+    const here = game('a', 1, false)
+    expect(mergeGames({ current: here, history: [] }, { current: here, history: [] })).toMatchObject({ added: 0, waiting: null })
   })
 })

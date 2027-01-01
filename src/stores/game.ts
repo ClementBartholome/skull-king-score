@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { mergeCrew, mergeGames } from '../backup'
+import { mergeGames, type Restored } from '../backup'
 import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
 import { keyOf } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
@@ -72,12 +72,14 @@ function undo(): void {
   selected.value = index
 }
 
-function addToCrew(name: string): Player | null {
+/** Garde la couleur souhaitée si personne ne l'a déjà. */
+function addToCrew(name: string, wanted?: string): Player | null {
   const clean = name.trim().replace(/\s+/g, ' ').slice(0, 20)
   if (!clean) return null
   const known = state.crew.find((p) => p.name.toLocaleLowerCase('fr') === clean.toLocaleLowerCase('fr'))
   if (known) return known
-  const color = PLAYER_COLORS.find((c) => !state.crew.some((p) => p.color === c)) ?? PLAYER_COLORS[state.crew.length % PLAYER_COLORS.length]!
+  const palette = wanted ? [wanted, ...PLAYER_COLORS] : PLAYER_COLORS
+  const color = palette.find((c) => !state.crew.some((p) => p.color === c)) ?? PLAYER_COLORS[state.crew.length % PLAYER_COLORS.length]!
   const player = { name: clean, color }
   state.crew.push(player)
   return player
@@ -235,16 +237,17 @@ function remove(id: string): void {
   state.history = state.history.filter((g) => g.id !== id)
 }
 
-/** Ajoute le contenu d'une sauvegarde. Renvoie le nombre de parties ajoutées. */
-function restore(saved: AppState): number {
+/** Ajoute le contenu d'une sauvegarde. Ce qui est sur le téléphone ne change pas. */
+function restore(saved: AppState): Restored {
   const isNew = !state.current && !state.history.length
-  const { current, history, added } = mergeGames(state, saved)
+  const { current, history, ...restored } = mergeGames(state, saved)
   if (!state.current && current) selected.value = initialSelection(current)
-  Object.assign(state, { current, history, crew: mergeCrew(state.crew, saved.crew) })
+  Object.assign(state, { current, history })
+  for (const { name, color } of saved.crew) addToCrew(name, color)
   if (!state.lastTable.length) state.lastTable = saved.lastTable
   // Sur un nouveau téléphone, la tablée retrouve aussi ses réglages.
   if (isNew) state.settings = saved.settings
-  return added
+  return restored
 }
 
 const canUndo = computed(() => past.value.length > 0)

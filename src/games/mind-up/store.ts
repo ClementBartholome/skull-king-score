@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { mergeGames } from '../../backup'
+import { mergeGames, type Restored } from '../../backup'
 import { keyOf } from '../../domain/stats'
 import type { Player } from '../../domain/types'
 import { useGameStore } from '../../stores/game'
@@ -233,17 +233,17 @@ function remove(id: string): void {
   state.history = state.history.filter((m) => m.id !== id)
 }
 
-/** Ajoute le contenu d'une sauvegarde. Renvoie le nombre de parties ajoutées. */
-function restore(saved: MindUpState): number {
+/** Ajoute le contenu d'une sauvegarde. Ce qui est sur le téléphone ne change pas. */
+function restore(saved: MindUpState): Restored {
   const isNew = !state.current && !state.history.length
-  const { current, history, added } = mergeGames(state, saved)
+  const { current, history, ...restored } = mergeGames(state, saved)
   if (!state.current && current) {
     selected.value = firstToCount(current)
     state.announcing = saved.announcing
   }
   Object.assign(state, { current, history })
   if (isNew) state.objectiveMode = saved.objectiveMode
-  return added
+  return restored
 }
 
 const canUndo = computed(() => past.value.length > 0)

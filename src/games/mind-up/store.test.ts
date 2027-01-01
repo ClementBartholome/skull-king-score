@@ -124,3 +124,19 @@ describe('partie de Mind Up', () => {
     expect(store.state.history).toMatchObject([{ id, finishedAt, rounds: [{ entries: [{ announced: 99 }, {}, {}] }] }])
   })
 })
+
+describe('restauration de Mind Up', () => {
+  it('reprend la partie en cours au bon joueur, avec son mode de saisie', () => {
+    play(10, 5, 3)
+    store.nextRound()
+    store.act((_, round) => (round.order = [1, 2, 3, 4, 5]))
+    store.startCount()
+    store.editEntry((entry) => (entry.announced = 4))
+    store.countNext()
+    const backup = { ...(JSON.parse(JSON.stringify(store.state)) as typeof store.state), announcing: true }
+    store.discard()
+    store.state.announcing = false
+    expect(store.restore(backup)).toEqual({ added: 1, resumed: true, waiting: null })
+    expect([store.state.current!.rounds.length, store.selected.value, store.state.announcing]).toEqual([2, 1, true])
+  })
+})
