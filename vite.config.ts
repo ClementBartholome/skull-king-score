@@ -23,8 +23,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Carnet de score',
-        short_name: 'Carnet de score',
+        name: 'Ludii',
+        short_name: 'Ludii',
         description: 'Comptez les points de vos parties de Skull King et de Mind Up en un minimum de gestes.',
         lang: 'fr',
         display: 'standalone',

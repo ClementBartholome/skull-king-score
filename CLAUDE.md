@@ -1,4 +1,4 @@
-# Carnet de score
+# Ludii
 
 PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter les points pendant une partie de Skull King ou de Mind Up.
 

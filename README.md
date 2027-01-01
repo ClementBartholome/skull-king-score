@@ -1,4 +1,4 @@
-# Carnet de score
+# Ludii
 
 Carnet de score pour les parties de Skull King et de Mind Up, pensé pour le téléphone : on compte les points d'une partie en un minimum de gestes.
 
