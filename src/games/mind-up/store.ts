@@ -1,8 +1,9 @@
 import { computed, reactive, ref, watch } from 'vue'
+import { keyOf } from '../../domain/stats'
 import type { Player } from '../../domain/types'
 import { useGameStore } from '../../stores/game'
 import {
-  activeIndex, canCloseRound, createRound, isLastRound, isSetupDone, type Match, nextToCount, OBJECTIVE_LIMITS, type ObjectiveMode, toggleObjective,
+  activeIndex, canCloseRound, createRound, isLastRound, isSetupDone, joinMatch, type Match, nextToCount, OBJECTIVE_LIMITS, type ObjectiveMode, toggleObjective,
 } from './domain/match'
 import { MAX_PLAYERS } from './domain/scoring'
 import type { ObjectiveId, PlayerRound, Round } from './domain/types'
@@ -35,6 +36,8 @@ function firstToCount(match: Match | null): number {
   return Math.max(0, nextToCount(match.rounds[index]!, index, -1))
 }
 
+const firstPresent = (round: Round): number => round.entries.findIndex((entry) => !entry.absent)
+
 function requireMatch(): Match {
   if (!state.current) throw new Error('Aucune partie en cours')
   return state.current
@@ -42,13 +45,13 @@ function requireMatch(): Match {
 
 const activeRound = (match: Match): Round => match.rounds[activeIndex(match)]!
 
-type Snapshot = Pick<Match, 'rounds' | 'phase' | 'editing'> & { selected: number }
+type Snapshot = Pick<Match, 'players' | 'rounds' | 'phase' | 'editing'> & { selected: number }
 
 /** Modifie la partie en gardant de quoi annuler. */
 function act(change: (match: Match, round: Round) => void): void {
   const match = requireMatch()
-  const { rounds, phase, editing } = match
-  const snapshot: Snapshot = { rounds, phase, editing, selected: selected.value }
+  const { players, rounds, phase, editing } = match
+  const snapshot: Snapshot = { players, rounds, phase, editing, selected: selected.value }
   past.value.push(JSON.stringify(snapshot))
   if (past.value.length > MAX_UNDO) past.value.shift()
   change(match, activeRound(match))
@@ -58,7 +61,10 @@ function undo(): void {
   const snapshot = past.value.pop()
   if (!snapshot) return
   const { selected: index, ...saved } = JSON.parse(snapshot) as Snapshot
-  Object.assign(requireMatch(), saved)
+  const match = requireMatch()
+  const joined = match.players.length !== saved.players.length
+  Object.assign(match, saved)
+  if (joined) rememberTable(match.players)
   selected.value = index
 }
 
@@ -74,13 +80,17 @@ function suggestedPlayers(): Player[] {
   return useGameStore().suggestedPlayers().slice(0, MAX_PLAYERS)
 }
 
-function start(players: Player[], objectiveMode: ObjectiveMode): void {
-  state.objectiveMode = objectiveMode
+function rememberTable(players: Player[]): void {
   const shared = useGameStore().state
   const names = players.map((p) => p.name)
   // Une grande tablée de Skull King, réduite pour Mind Up, reste proposée en entier à Skull King.
   const reduced = shared.lastTable.length > MAX_PLAYERS && names.every((name) => shared.lastTable.includes(name))
   if (!reduced) shared.lastTable = names
+}
+
+function start(players: Player[], objectiveMode: ObjectiveMode): void {
+  state.objectiveMode = objectiveMode
+  rememberTable(players)
   past.value = []
   selected.value = 0
   const base = { players: players.map((p) => ({ ...p })), objectiveMode, rounds: [] }
@@ -138,7 +148,17 @@ function correctRound(index: number): void {
     match.phase = 'count'
     match.rounds[index]!.decided = {}
   })
-  selected.value = 0
+  selected.value = firstPresent(activeRound(requireMatch()))
+}
+
+/** Un retardataire entre entre deux manches. */
+function join(name: string, after: number): void {
+  const match = requireMatch()
+  if (match.phase !== 'ranking' || isLastRound(match) || match.players.length >= MAX_PLAYERS || match.players.some((p) => keyOf(p.name) === keyOf(name))) return
+  const player = useGameStore().addToCrew(name)
+  if (!player) return
+  act((current) => joinMatch(current, { ...player }, after))
+  rememberTable(match.players)
 }
 
 function nextRound(): void {
@@ -167,7 +187,7 @@ function resume(id: string, round: number): void {
   const match = state.history.find((m) => m.id === id)
   if (!match || state.current) return
   past.value = []
-  selected.value = 0
+  selected.value = firstPresent(match.rounds[round]!)
   state.current = { ...(JSON.parse(JSON.stringify(match)) as Match), finishedAt: null, phase: 'count', editing: round }
   state.current.rounds[round]!.decided = {}
 }
@@ -187,6 +207,6 @@ export function useMindUpStore() {
   return {
     state, selected, saveFailed, canUndo, isCorrection, wouldLoseMatch,
     suggestedPlayers, start, finish, resume, remove,
-    act, undo, editEntry, pickObjective, startCount, backToSetup, countNext, decide, closeRound, correctRound, nextRound,
+    act, undo, editEntry, pickObjective, startCount, backToSetup, countNext, decide, closeRound, correctRound, join, nextRound,
   }
 }

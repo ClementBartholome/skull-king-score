@@ -28,6 +28,8 @@ export interface PlayerRound {
   bonus: number
   /** Total annoncé par un joueur qui a compté seul, objectifs compris. `null` si l'app compte. */
   announced: number | null
+  /** Joueur arrivé après cette manche : il n'y a rien à compter, et il n'y marque rien. */
+  absent?: true
 }
 
 export interface Round {

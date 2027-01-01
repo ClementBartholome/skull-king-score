@@ -8,9 +8,9 @@ import { scoreRound } from '../domain/scoring'
 const props = defineProps<{ match: Match; locked?: boolean }>()
 defineEmits<{ correct: [round: number] }>()
 
-const scores = computed(() => completedRounds(props.match).map((round) => scoreRound(round).map(({ total }) => total)))
-const rows = computed(() => matchStandings(props.match).map(({ index, total }) => ({ player: props.match.players[index]!, total, rounds: scores.value.map((score) => score[index]!) })))
-const best = (round: number, score: number): boolean => score === Math.max(...scores.value[round]!)
+const scores = computed(() => completedRounds(props.match).map((round) => scoreRound(round).map(({ total }, i) => (round.entries[i]!.absent ? null : total))))
+const rows = computed(() => matchStandings(props.match).map(({ index, total }) => ({ player: props.match.players[index]!, total, rounds: scores.value.map((score) => score[index] ?? null) })))
+const best = (round: number, score: number | null): boolean => score === Math.max(...scores.value[round]!.filter((s) => s !== null))
 </script>
 
 <template>
@@ -26,7 +26,7 @@ const best = (round: number, score: number): boolean => score === Math.max(...sc
       <tbody>
         <tr v-for="(row, r) in rows" :key="r">
           <th scope="row">{{ row.player.name }}</th>
-          <td v-for="(score, i) in row.rounds" :key="i" :class="{ best: best(i, score) }">{{ points(score) }}</td>
+          <td v-for="(score, i) in row.rounds" :key="i" :class="{ best: best(i, score) }"><span v-if="score === null" role="img" aria-label="Pas encore arrivé">–</span><template v-else>{{ points(score) }}</template></td>
           <td class="display">{{ points(row.total) }}</td>
         </tr>
       </tbody>

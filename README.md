@@ -1,4 +1,4 @@
-# Carnet de score
+# Ludii
 
 Carnet de score pour les parties de Skull King et de Mind Up, pensé pour le téléphone : on compte les points d'une partie en un minimum de gestes.
 
@@ -26,6 +26,7 @@ Les jeux sont rangés sur une étagère. Ils partagent les joueurs et le carnet 
 - Saisie directe du total pour un joueur qui a déjà compté.
 - Les 14 cartes Objectif, avec de zéro à cinq objectifs par manche.
 - Tirage au sort de l'ordre des cartes Score.
+- Arrivée d'un retardataire entre deux manches.
 - Annulation et correction de n'importe quelle manche, historique et statistiques.
 
 ### Pour tous les jeux

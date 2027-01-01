@@ -1,25 +1,45 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import ArtImage from '../../../components/ArtImage.vue'
+import JoinPanel from '../../../components/JoinPanel.vue'
 import { plural, points, signed } from '../../../format'
 import { completedRounds, isLastRound, type Match, matchStandings } from '../domain/match'
-import { handSize, scoreRound } from '../domain/scoring'
+import { handSize, MAX_PLAYERS, ROUND_COUNT, scoreRound } from '../domain/scoring'
 import { useMindUpStore } from '../store'
 import RoundTable from './RoundTable.vue'
 
 const props = defineProps<{ match: Match }>()
-defineEmits<{ finish: [] }>()
+const emit = defineEmits<{ finish: []; moved: [] }>()
 const store = useMindUpStore()
 const { isCorrection } = store
 const stopping = ref(false)
 const sheet = ref(false)
 
+const joining = ref(false)
+const joinButton = ref<HTMLElement>()
+/** Les boutons du bas reprennent leur place sous le doigt : on le signale, pour qu'un double appui ne lance pas la manche. */
+async function closeJoin() {
+  joining.value = false
+  emit('moved')
+  await nextTick()
+  joinButton.value?.focus()
+}
+
+/** « +17  +31 », avec un tiret pour les manches d'avant l'arrivée du joueur. */
+const detail = (player: number): string =>
+  props.match.rounds.at(-1)!.entries[player]!.absent ? 'Rejoint la partie' : completedRounds(props.match).map((round, i) => (round.entries[player]!.absent ? '–' : signed(scores.value[i]![player]!.total))).join('  ')
+
 const ranking = computed(() => matchStandings(props.match))
 const scores = computed(() => completedRounds(props.match).map(scoreRound))
 const over = computed(() => isLastRound(props.match))
+const canJoin = computed(() => !over.value && !isCorrection.value && props.match.players.length < MAX_PLAYERS)
 </script>
 
 <template>
+  <div v-if="canJoin" class="status">
+    <p>Encore {{ plural(ROUND_COUNT - match.rounds.length, 'manche') }}</p>
+    <button ref="joinButton" type="button" :aria-expanded="joining" aria-label="Ajouter un joueur qui arrive" @click="joining = !joining">+ Joueur</button>
+  </div>
   <div v-if="sheet" class="scroll list">
     <p class="hint">Touchez une manche pour la corriger.</p>
     <RoundTable :match="match" @correct="store.correctRound" />
@@ -30,13 +50,14 @@ const over = computed(() => isLastRound(props.match))
       <span class="swatch" :style="{ background: match.players[index]!.color }" />
       <span class="who">
         <strong>{{ match.players[index]!.name }}</strong>
-        <small>{{ scores.map((score) => signed(score[index]!.total)).join('  ') }}</small>
+        <small>{{ detail(index) }}</small>
       </span>
       <ArtImage v-if="rank === 1" name="mentaliste-roi" :size="58" />
       <span class="total display">{{ points(total) }}</span>
     </div>
   </div>
-  <div class="dock">
+  <JoinPanel v-if="joining && canJoin" :players="match.players" @join="store.join" @close="closeJoin" />
+  <div v-else class="dock">
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
     <button v-else-if="over" type="button" class="btn primary" @click="$emit('finish')">Voir le podium</button>
     <button v-else type="button" class="btn primary" @click="store.nextRound()">Manche {{ match.rounds.length + 1 }}, {{ plural(handSize(match.rounds.length), 'carte') }}</button>

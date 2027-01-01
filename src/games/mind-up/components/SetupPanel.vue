@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import ArtImage from '../../../components/ArtImage.vue'
 import { plural, signed } from '../../../format'
-import { isSetupDone, type Match, OBJECTIVE_LIMITS, shuffledOrder, toggleOrder } from '../domain/match'
+import { isSetupDone, type Match, newcomers, OBJECTIVE_LIMITS, shuffledOrder, toggleOrder } from '../domain/match'
 import { objectiveById } from '../domain/objectives'
 import { handSize } from '../domain/scoring'
 import type { Round, ScoreValue } from '../domain/types'
@@ -17,9 +17,14 @@ const VALUES: ScoreValue[] = [1, 2, 3, 4, 5]
 const limits = computed(() => OBJECTIVE_LIMITS[props.match.objectiveMode])
 const ordered = computed(() => props.round.order.length === 5)
 const ready = computed(() => isSetupDone(props.round, props.match.objectiveMode))
-const reminder = computed(() =>
-  props.index === 0 ? `Distribuez ${handSize(0)} cartes à chacun.` : `Chacun reprend ses cartes et en pioche une : ${handSize(props.index)} en main.`,
-)
+const reminder = computed(() => {
+  const cards = handSize(props.index)
+  if (props.index === 0) return `Distribuez ${cards} cartes à chacun.`
+  const arrived = newcomers(props.match, props.index).map((p) => p.name)
+  return arrived.length
+    ? `Distribuez ${cards} cartes à ${new Intl.ListFormat('fr').format(arrived)}. Les autres reprennent les leurs et en piochent une.`
+    : `Chacun reprend ses cartes et en pioche une : ${cards} en main.`
+})
 const missing = computed(() => (ordered.value ? `Choisissez ${plural(limits.value.min - props.round.objectives.length, 'objectif')}` : "Il manque l'ordre des cartes"))
 </script>
 

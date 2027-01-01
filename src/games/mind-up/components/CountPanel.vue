@@ -13,6 +13,8 @@ const props = defineProps<{ match: Match; round: Round; index: number }>()
 const store = useMindUpStore()
 const { selected } = store
 
+/** Joueurs à compter : un retardataire n'a rien dans les manches d'avant son arrivée. */
+const present = computed(() => props.match.players.map((player, i) => ({ player, i })).filter(({ i }) => !props.round.entries[i]!.absent))
 const hand = computed(() => handSize(props.index))
 const entry = computed(() => props.round.entries[selected.value]!)
 const scores = computed(() => scoreRound(props.round))
@@ -147,8 +149,8 @@ const KEY_LABELS: Record<string, string> = { '−': 'Score négatif', '⌫': 'Ef
 
   <template v-else>
     <div class="count">
-      <div class="tabs" :style="{ gridTemplateColumns: `repeat(${match.players.length}, minmax(0, 1fr))` }">
-        <button v-for="(player, i) in match.players" :key="i" type="button" :aria-pressed="i === selected" :aria-label="`Compter ${player.name}, ${label(i)}`" :style="{ borderTopColor: player.color }" @click="select(i)">
+      <div class="tabs" :style="{ gridTemplateColumns: `repeat(${present.length}, minmax(0, 1fr))` }">
+        <button v-for="{ player, i } in present" :key="i" type="button" :aria-pressed="i === selected" :aria-label="`Compter ${player.name}, ${label(i)}`" :style="{ borderTopColor: player.color }" @click="select(i)">
           <span>{{ player.name }}</span><strong class="display">{{ label(i) }}</strong>
         </button>
       </div>

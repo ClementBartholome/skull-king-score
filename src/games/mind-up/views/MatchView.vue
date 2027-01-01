@@ -36,12 +36,13 @@ const subtitle = computed(() =>
 const DOUBLE_TAP_MS = 400
 const heading = ref<HTMLElement>()
 let ignoreTapsUntil = 0
+const ignoreDoubleTap = () => (ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS)
 
 watch(
   () => match.value?.phase,
   async () => {
     objectives.value = false
-    ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS
+    ignoreDoubleTap()
     await nextTick()
     heading.value?.focus()
   },
@@ -76,7 +77,7 @@ function finish() {
     <ObjectivesPanel v-if="objectives" :match="match" :round="round" @close="objectives = false" />
     <SetupPanel v-else-if="match.phase === 'setup'" :match="match" :round="round" :index="index" @objectives="objectives = true" />
     <CountPanel v-else-if="match.phase === 'count'" :key="index" :match="match" :round="round" :index="index" />
-    <RankingPanel v-else :match="match" @finish="finish" />
+    <RankingPanel v-else :match="match" @finish="finish" @moved="ignoreDoubleTap" />
   </main>
 </template>
 

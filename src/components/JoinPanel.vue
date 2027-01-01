@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { keyOf } from '../domain/stats'
-import type { Game } from '../domain/types'
+import type { Player } from '../domain/types'
 import { useGameStore } from '../stores/game'
 
-const props = defineProps<{ game: Game }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{ players: Player[] }>()
+const emit = defineEmits<{ join: [name: string, after: number]; close: [] }>()
 const store = useGameStore()
 
 const name = ref('')
 const heading = ref<HTMLElement>()
 onMounted(() => heading.value?.focus())
-const after = ref(props.game.players.length - 1)
+const after = ref(props.players.length - 1)
 
 const sameName = (a: string, b: string) => keyOf(a) === keyOf(b)
-const seated = (candidate: string) => props.game.players.some((p) => sameName(p.name, candidate))
+const seated = (candidate: string) => props.players.some((p) => sameName(p.name, candidate))
 const waiting = computed(() => store.state.crew.filter((p) => !seated(p.name)))
 const label = computed(() => {
   if (!name.value.trim()) return 'Qui arrive ?'
@@ -23,7 +23,7 @@ const label = computed(() => {
 
 function join() {
   if (!name.value.trim() || seated(name.value)) return
-  store.join(name.value, after.value)
+  emit('join', name.value, after.value)
   emit('close')
 }
 </script>
@@ -38,7 +38,7 @@ function join() {
       <input v-model="name" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur qui arrive" />
       <div class="chips" role="group" aria-labelledby="seat-label">
         <span id="seat-label">Assis après</span>
-        <button v-for="(player, i) in game.players" :key="i" type="button" :aria-pressed="after === i" @click="after = i">{{ player.name }}</button>
+        <button v-for="(player, i) in players" :key="i" type="button" :aria-pressed="after === i" @click="after = i">{{ player.name }}</button>
       </div>
     </div>
     <button type="submit" class="btn primary" :disabled="!name.trim() || seated(name)">{{ label }}</button>
@@ -90,7 +90,7 @@ function join() {
 input {
   height: 48px;
   padding: 0 14px;
-  border: 2px dashed #9cc9be;
+  border: 2px dashed var(--dash);
   border-radius: 10px;
   background: none;
   color: #fff;

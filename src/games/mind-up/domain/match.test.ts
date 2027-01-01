@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addCard, canCloseRound, createRound, emptyEntry, isSetupDone, type Match, matchStandings, nextToCount, questions, removeCard, shuffledOrder, toggleObjective, toggleOrder } from './match'
+import { addCard, canCloseRound, createRound, emptyEntry, isSetupDone, joinMatch, type Match, matchStandings, newcomers, nextToCount, questions, removeCard, shuffledOrder, toggleObjective, toggleOrder } from './match'
+import { scoreRound } from './scoring'
 import { matchFeats, playerStats } from './stats'
 import type { CardColor, PlayerRound, Round } from './types'
 
@@ -63,6 +64,37 @@ describe('décompte', () => {
     expect(questions(counted)).toEqual([{ id: 'pink-most', players: [0] }])
     expect(canCloseRound(counted, 0)).toBe(false)
     expect(canCloseRound({ ...counted, decided: { 'pink-most': [] } }, 0)).toBe(true)
+  })
+})
+
+describe('retardataire', () => {
+  const pinks = hand('pink', 'pink', 'blue', 'blue', 'blue', 'green', 'green')
+  const blues = hand('pink', 'blue', 'blue', 'blue', 'blue', 'green', 'green')
+  const joined = () => {
+    const late = match({ rounds: [round({ objectives: ['pink-fewest'], entries: [pinks, blues, told(5)], decided: { 'pink-fewest': [1, 2] } })] })
+    joinMatch(late, { name: 'Zoé', color: '#000' }, 0)
+    return late
+  }
+
+  it("s'assoit à la place choisie, à zéro, et recale ce que la table avait tranché", () => {
+    const late = joined()
+    expect(late.players.map((p) => p.name)).toEqual(['Léa', 'Zoé', 'Hugo', 'Inès'])
+    expect(late.rounds[0]!.decided).toEqual({ 'pink-fewest': [2, 3] })
+    expect(matchStandings(late).find((s) => s.index === 1)).toMatchObject({ total: 0 })
+  })
+  it("ne fausse ni les objectifs, ni la fin du décompte des manches d'avant son arrivée", () => {
+    const complete = joined().rounds[0]!
+    complete.entries[3] = pinks
+    complete.decided = {}
+    // Sans rose, l'absent serait le moins fourni de la table.
+    expect(scoreRound(complete).map(({ objectives }) => objectives)).toEqual([0, 0, -2, 0])
+    expect([questions(complete), nextToCount(complete, 0, 0), canCloseRound(complete, 0)]).toEqual([[], -1, true])
+  })
+  it('se compte comme les autres dès la manche suivante', () => {
+    const late = joined()
+    late.rounds.push(createRound(late))
+    expect(nextToCount(late.rounds[1]!, 1, 0)).toBe(1)
+    expect(newcomers(late, 1).map((p) => p.name)).toEqual(['Zoé'])
   })
 })
 

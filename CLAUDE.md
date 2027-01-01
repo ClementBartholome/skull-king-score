@@ -1,4 +1,4 @@
-# Carnet de score
+# Ludii
 
 PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter les points pendant une partie de Skull King ou de Mind Up.
 
@@ -12,6 +12,7 @@ PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter
 
 - `src/domain` contient les règles, en TypeScript pur et testé. Il n'importe jamais Vue.
 - Chaque nouveau jeu vit dans `src/games/<jeu>`, avec ses règles (`domain`), son état et sa propre clé de `localStorage`. Skull King, le premier, est resté à la racine de `src`. Les joueurs habituels et la dernière tablée viennent de son état.
+- Tous les jeux acceptent un retardataire entre deux manches : il démarre à zéro, et ses manches manquées sont marquées `absent`.
 - La couleur du tapis dépend de la route (`meta.theme`), les thèmes sont dans `src/styles.css`.
 - Les scores ne sont jamais enregistrés : ils se recalculent à partir des manches.
 - La partie vit dans le `localStorage`. Un nouveau champ doit accepter les données déjà présentes sur les téléphones (`parseState` dans `src/stores/storage.ts`).

@@ -38,6 +38,20 @@ export function createRound(match: Pick<Match, 'players' | 'objectiveMode' | 'ro
   return { order: [], objectives: [...(kept ?? [])], entries: match.players.map(emptyEntry), decided: {} }
 }
 
+/** Fait entrer un joueur entre deux manches, à zéro, assis juste après celui dont on donne l'index. */
+export function joinMatch(match: Match, player: Player, after: number): void {
+  const seat = after + 1
+  match.players.splice(seat, 0, player)
+  for (const round of match.rounds) {
+    round.entries.splice(seat, 0, { ...emptyEntry(), absent: true })
+    for (const winners of Object.values(round.decided)) winners.forEach((index, i) => (winners[i] = index >= seat ? index + 1 : index))
+  }
+}
+
+/** Joueurs arrivés depuis la manche précédente : ils n'ont pas encore de cartes. */
+export const newcomers = (match: Match, roundIndex: number): Player[] =>
+  match.players.filter((_, player) => match.rounds[roundIndex - 1]?.entries[player]!.absent && !match.rounds[roundIndex]!.entries[player]!.absent)
+
 export const activeIndex = (match: Match): number => match.editing ?? match.rounds.length - 1
 
 /** Manches terminées : toutes, sauf celle que l'on est en train de jouer ou de compter. */
