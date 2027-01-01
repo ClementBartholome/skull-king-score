@@ -37,6 +37,12 @@ describe('partie de Mind Up', () => {
     shared.lastTable = []
   })
 
+  it('commence chaque partie carte par carte', () => {
+    store.state.announcing = true
+    store.start(players, 'none')
+    expect(store.state.announcing).toBe(false)
+  })
+
   it('enchaîne trois manches puis range la partie', () => {
     for (const _ of [1, 2, 3]) {
       play(10, 20, 30)

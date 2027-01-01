@@ -20,6 +20,10 @@ describe('sauvegarde de Mind Up', () => {
   it('repart de zéro sur des données absentes ou illisibles', () => {
     for (const raw of [null, '', '{', 'null', '42']) expect(parseState(raw)).toEqual(defaultState())
   })
+  it('compte carte par carte tant que la table n\'a pas choisi les totaux', () => {
+    expect(parseState(JSON.stringify({ current: match })).announcing).toBe(false)
+    expect(parseState(JSON.stringify({ current: match, announcing: true })).announcing).toBe(true)
+  })
   it('garde une partie correcte', () => expect(current({})).toEqual(match))
   it("garde la trace d'un retardataire", () => {
     const late = { rounds: [{ ...first, entries: [entry, entry, { cards: [], bonus: 0, announced: null, absent: true }] }] }

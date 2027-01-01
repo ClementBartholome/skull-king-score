@@ -29,7 +29,12 @@ const numberOf = (text: string): number | null => (/\d/.test(text) ? Number(text
 watch([selected, () => entry.value.announced], ([player, announced], [before]) => {
   if (typing.value !== null && (player !== before || numberOf(typing.value) !== announced)) typing.value = null
 })
-const announcing = computed(() => typing.value !== null || entry.value.announced !== null)
+/** Joueur que l'on compte carte par carte alors que la table annonce ses totaux. */
+const byCards = ref<number | null>(null)
+const untouched = computed(() => entry.value.announced === null && !entry.value.cards.length && entry.value.bonus === 0)
+const announcing = computed(
+  () => typing.value !== null || entry.value.announced !== null || (store.state.announcing && untouched.value && byCards.value !== selected.value),
+)
 const typed = computed(() => typing.value ?? (entry.value.announced === null ? '' : String(entry.value.announced)))
 
 function press(key: string) {
@@ -46,8 +51,15 @@ function press(key: string) {
 function toggleAnnounced() {
   if (announcing.value) {
     typing.value = null
+    byCards.value = selected.value
+    // Si d'autres ont annoncé leur total, ce joueur est une exception : le suivant retrouve le clavier.
+    store.state.announcing = props.round.entries.some((e, i) => i !== selected.value && e.announced !== null)
     if (entry.value.announced !== null) store.editEntry((e) => (e.announced = null))
-  } else typing.value = ''
+  } else {
+    byCards.value = null
+    store.state.announcing = true
+    typing.value = ''
+  }
 }
 
 function select(index: number) {
