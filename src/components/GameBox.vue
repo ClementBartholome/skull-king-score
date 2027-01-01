@@ -3,7 +3,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import ArtImage from './ArtImage.vue'
 import type { ArtName } from './art'
 
-/** Boîte de jeu vue de face : couvercle illustré, épaisseur au-dessus et à droite, étiquette sur la planche. */
+/** Boîte de jeu vue de face, aux couleurs de la vraie mais avec nos propres dessins : épaisseur au-dessus et à droite, étiquette sur la planche. */
 defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; players: string; tag: [string, string]; playing: boolean; to: RouteLocationRaw }>()
 </script>
 
@@ -11,7 +11,7 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
   <RouterLink class="box" :class="game" :to="to">
     <span class="shadow" /><span class="top" /><span class="side" />
     <span class="front">
-      <span class="cover"><ArtImage :name="art" :size="124" /></span>
+      <span class="cover"><ArtImage :name="art" :size="112" /></span>
       <span class="name display">{{ name }}</span>
       <span class="players" :class="{ playing }">{{ playing ? 'En cours' : players }}</span>
     </span>
@@ -29,20 +29,18 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
   text-decoration: none;
 }
 .skull-king {
-  --base: #0d5347;
-  --light: #1d5b4f;
-  --deep: #08362e;
-  --text: #cfe6df;
-  --ray: #c62f22;
-  --ray-dark: #b0261a;
+  --base: #5a2412;
+  --light: #7a3a20;
+  --deep: #2f1108;
+  --strip: #2a0f07;
+  --title: #f7b52c;
 }
 .mind-up {
-  --base: #6d1521;
-  --light: #8d2a37;
-  --deep: #450a13;
-  --text: #f3cfd0;
-  --ray: #5a3a9a;
-  --ray-dark: #4c2f86;
+  --base: #7a1422;
+  --light: #a32a3a;
+  --deep: #3d0810;
+  --strip: #4d0b15;
+  --title: var(--card);
 }
 .shadow {
   position: absolute;
@@ -84,32 +82,34 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: center;
   justify-content: center;
-  margin: 8px 8px 0;
-  padding: 8px 0;
-  border-radius: 4px 4px 0 0;
-  background: repeating-conic-gradient(from 7.5deg at 50% 58%, var(--ray) 0deg 15deg, var(--ray-dark) 15deg 30deg);
+  margin-top: 12px;
 }
 .cover img {
   max-width: 100%;
-  max-height: 100%;
+  height: 100%;
+  max-height: 116px;
+  margin: auto;
   object-fit: contain;
 }
+/* Un mot par ligne, comme sur un couvercle. */
 .name {
   flex: none;
-  border: solid var(--gold);
-  border-width: 3px 0;
-  background: var(--card);
-  font-size: clamp(21px, 6.4vw, 25px);
-  line-height: 42px;
+  width: min-content;
+  margin: 8px auto 20px;
+  color: var(--title);
+  font-size: clamp(36px, 12.6vw, 49px);
+  line-height: 0.88;
   text-align: center;
-  white-space: nowrap;
+}
+.mind-up .name {
+  transform: rotate(-8deg);
 }
 .players {
   flex: none;
-  padding: 14px 0 16px;
-  color: var(--text);
+  padding: 10px 0 11px;
+  background: var(--strip);
+  color: var(--card);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
@@ -144,7 +144,7 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
     padding: 8px 0 9px;
   }
   .name {
-    line-height: 36px;
+    margin-bottom: 14px;
   }
 }
 </style>
