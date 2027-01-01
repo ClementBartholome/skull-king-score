@@ -19,7 +19,8 @@ export interface HelpRow {
   art: ArtName
   title: string
   detail: string
-  value: string
+  /** Points gagnés, absents des lignes qui expliquent une règle. */
+  value?: string
 }
 
 const valueOf = (key: BonusKey): string => signed(BONUS_RULES.find((rule) => rule.key === key)!.points)
@@ -41,3 +42,39 @@ export function helpRows(settings: GameSettings): HelpRow[] {
   ]
   return rows.filter((row) => row !== false)
 }
+
+/** « Qui remporte le pli ? », des cas les plus discutés aux plus rares. */
+export function trickRows({ extension, advancedCards }: GameSettings): HelpRow[] {
+  const rows: (HelpRow | false)[] = [
+    { art: 'sirene', title: 'Sirène, Pirate et Skull King', detail: 'Réunis dans un même pli : la Sirène gagne toujours.' },
+    { art: 'skullking', title: 'Skull King', detail: 'Bat tout, sauf les Sirènes.' },
+    extension && { art: 'second', title: 'Second', detail: 'Bat tout, sauf Skull King et les Sirènes.' },
+    { art: 'pirate', title: 'Pirates', detail: 'Battent les numéros et les Sirènes. Entre eux, le premier joué gagne.' },
+    { art: 'sirene', title: 'Sirènes', detail: `Battent les numéros${extension ? ', le Second' : ''} et Skull King. Entre elles, la première jouée gagne.` },
+    { art: 'pirate', title: 'Tigresse', detail: 'Pirate ou Fuite, au choix de qui la joue.' },
+    { art: '14noir', title: 'Cartes noires', detail: "L'atout : elles battent les trois autres couleurs." },
+    { art: 'butin', title: advancedCards ? 'Que des Fuites ou des Butins' : 'Que des Fuites', detail: 'La première carte jouée gagne.' },
+    advancedCards && { art: 'leviathan', title: 'Kraken', detail: "Le pli est détruit. Qui l'aurait gagné lance le suivant." },
+    advancedCards && {
+      art: 'leviathan',
+      title: 'Baleine blanche',
+      detail: "Les cartes spéciales sont détruites, et le plus grand numéro gagne, quelle que soit sa couleur (à égalité, le premier joué). Sans aucun numéro, le pli est détruit.",
+    },
+    extension && { art: 'leviathan', title: 'Raie tachetée', detail: 'La carte la plus basse gagne. À égalité, la première jouée.' },
+    (advancedCards || extension) && { art: 'leviathan', title: 'Plusieurs léviathans', detail: 'Seul le dernier joué agit.' },
+    extension && { art: 'leviathan', title: 'Casier de Davy Jones', detail: 'Détruit les léviathans du pli. La carte la plus forte gagne.' },
+    extension && { art: 'pirate', title: 'Supplice de la planche', detail: 'À la fin du pli, retire un Pirate : il ne gagne pas et ne rapporte rien.' },
+    extension && { art: 'second', title: 'Dernière salve', detail: "Quand tous ont joué, qui l'a posée joue une autre carte. Il ne participera pas au dernier pli." },
+    extension && { art: '14couleur', title: '15 joker', detail: 'Un 15 jaune, vert ou violet. Il suit la couleur du pli si elle est déjà fixée, sauf le noir.' },
+  ]
+  return rows.filter((row) => row !== false)
+}
+
+export const powerRows = ({ extension }: GameSettings): { name: string; detail: string }[] => [
+  { name: 'Harry le Géant', detail: "Changez votre pari de 1, en plus ou en moins, ou gardez-le. Utilisable même après le dernier pli." },
+  { name: 'Rascal le Flambeur', detail: 'Misez 0, 10 ou 20 points : gagnés si votre pari est tenu, perdus sinon.' },
+  { name: 'Rosie la Douce', detail: 'Choisissez qui lance le prochain pli, vous compris.' },
+  { name: 'Will le Bandit', detail: 'Piochez 2 cartes, puis défaussez-en 2.' },
+  { name: 'Juanita Jade', detail: "Regardez en secret les cartes qui n'ont pas été distribuées." },
+  ...(extension ? [{ name: 'Mary Throne', detail: "Désignez, sans la voir, une carte dans la main d'un autre joueur : il devra la jouer au pli suivant." }] : []),
+]

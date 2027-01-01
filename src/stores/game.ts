@@ -12,8 +12,10 @@ const state = reactive(loadState())
 /** Instantanés de la partie avant chaque geste, du plus ancien au plus récent. */
 const past = ref<string[]>([])
 
+/** Aucun joueur sélectionné : pendant la manche, le panneau des bonus est alors replié. */
+export const NOBODY = -1
 /** Joueur dont on saisit les informations. */
-const selected = ref(firstMissingBid(state.current))
+const selected = ref(initialSelection(state.current))
 const saveFailed = ref(false)
 
 watch(state, () => (saveFailed.value = !saveState(state)), { deep: true })
@@ -24,11 +26,12 @@ if (typeof window !== 'undefined') {
     if (event.key !== STORAGE_KEY) return
     Object.assign(state, parseState(event.newValue))
     past.value = []
-    selected.value = firstMissingBid(state.current)
+    selected.value = initialSelection(state.current)
   })
 }
 
-function firstMissingBid(game: Game | null): number {
+function initialSelection(game: Game | null): number {
+  if (game?.phase === 'play') return NOBODY
   return Math.max(0, game?.rounds.at(-1)?.entries.findIndex((entry) => entry.bid === null) ?? 0)
 }
 
@@ -99,10 +102,9 @@ function start(players: Player[], settings: GameSettings): void {
   }
 }
 
-/** Change d'étape, en repartant du premier joueur. */
 function goTo(phase: Phase): void {
   act((game) => (game.phase = phase))
-  selected.value = 0
+  selected.value = phase === 'play' ? NOBODY : 0
 }
 
 /** Enregistre le pari du joueur sélectionné, puis passe au prochain joueur sans pari. */
@@ -150,7 +152,7 @@ function resume(id: string): void {
   const game = state.history.find((g) => g.id === id)
   if (!game || state.current) return
   past.value = []
-  selected.value = 0
+  selected.value = NOBODY
   state.current = { ...(JSON.parse(JSON.stringify(game)) as Game), finishedAt: null, phase: 'play' }
 }
 

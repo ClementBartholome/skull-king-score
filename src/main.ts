@@ -9,3 +9,6 @@ import { router } from './router'
 
 createApp(App).use(router).mount('#app')
 preloadArt()
+
+// Demande au navigateur de ne pas effacer l'historique quand il manque de place.
+void navigator.storage?.persist?.().catch(() => false)

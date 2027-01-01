@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { totals } from '../domain/scoring'
 import type { Game, Round } from '../domain/types'
 import { plural, points } from '../format'
 import { useGameStore } from '../stores/game'
+import { useSelectedRow } from './useSelectedRow'
 
 const props = defineProps<{ game: Game; round: Round }>()
 const store = useGameStore()
 
 const { selected } = store
+useSelectedRow(useTemplateRef('list'), selected)
 const sums = computed(() => totals(props.game))
 const missing = computed(() => props.round.entries.filter((e) => e.bid === null).length)
 const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e.bid ?? 0), 0))
 </script>
 
 <template>
-  <div class="scroll list">
+  <div ref="list" class="scroll list">
     <button v-for="(player, i) in game.players" :key="i" type="button" class="row paper" :aria-pressed="selected === i" @click="selected = i">
       <span class="swatch" :style="{ background: player.color }" />
       <span class="name">{{ player.name }}</span>
@@ -28,7 +30,7 @@ const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e
       <h2 aria-live="polite">Pari de {{ game.players[selected]!.name }}</h2>
       <span>{{ plural(announced, 'pli') }} pour {{ plural(round.cards, 'carte') }}</span>
     </div>
-    <div class="pad">
+    <div class="pad" :style="{ '--columns': Math.min(6, Math.max(4, round.cards + 1)) }">
       <button v-for="n in round.cards + 1" :key="n" type="button" class="paper display" :aria-pressed="round.entries[selected]!.bid === n - 1" @click="store.bid(n - 1)">{{ n - 1 }}</button>
     </div>
     <button type="button" class="btn primary" :disabled="missing > 0" @click="store.goTo('play')">{{ missing ? `Encore ${plural(missing, 'pari')}` : 'Yo-ho-ho ! Lancer la manche' }}</button>
@@ -41,6 +43,7 @@ const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e
   display: flex;
   flex-direction: column;
   gap: 8px;
+  scroll-padding: 6px;
 }
 .row {
   flex: none;
@@ -104,7 +107,7 @@ const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e
 }
 .pad {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 8px;
 }
 .pad button {
