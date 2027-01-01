@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aboutMinutes, aboutTime } from '../format'
 import { estimateEnd, estimateMinutes } from './pace'
-import { createRound, shortenPlan } from './round'
+import { createRound } from './round'
 import type { Game } from './types'
 
 const START = Date.parse('2027-01-01T12:00:00')
@@ -35,9 +35,5 @@ describe('rythme de la partie', () => {
   it('arrondit aux cinq minutes supérieures', () => {
     expect([aboutMinutes(2), aboutMinutes(41), aboutMinutes(60), aboutMinutes(63)]).toEqual(['5\u00a0min', '45\u00a0min', '1\u00a0h', '1\u00a0h\u00a005'])
     expect([aboutTime(new Date(START + 41 * 60_000)), aboutTime(new Date(START + 58 * 60_000))]).toEqual(['12\u00a0h\u00a045', '13\u00a0h\u00a000'])
-  })
-  it('raccourcit en gardant la dernière manche', () => {
-    expect(shortenPlan([1, 2, 3, 4, 5, 6], 1)).toEqual([1, 2, 4, 6])
-    expect(shortenPlan([1, 2, 3], 1)).toEqual([1, 3])
   })
 })

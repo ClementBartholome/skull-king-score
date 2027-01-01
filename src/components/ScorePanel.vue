@@ -1,27 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { estimateEnd } from '../domain/pace'
+import { MAX_PLAYERS } from '../domain/rules'
 import { scoreRound, standings } from '../domain/scoring'
 import type { Game } from '../domain/types'
 import { aboutTime, plural, points, signed } from '../format'
 import { useGameStore } from '../stores/game'
 import ArtImage from './ArtImage.vue'
+import JoinPanel from './JoinPanel.vue'
 import ScoreSheet from './ScoreSheet.vue'
 
 const props = defineProps<{ game: Game }>()
-defineEmits<{ finish: [] }>()
+const emit = defineEmits<{ finish: []; moved: [] }>()
 const store = useGameStore()
 const { isCorrection } = store
 const stopping = ref(false)
 const sheet = ref(false)
+const joining = ref(false)
+const joinButton = ref<HTMLElement>()
 
-/** Un double appui ne doit pas raccourcir la partie deux fois. */
-const DOUBLE_TAP_MS = 400
-let shortenedAt = -DOUBLE_TAP_MS
-function shorten() {
-  if (performance.now() - shortenedAt < DOUBLE_TAP_MS) return
-  shortenedAt = performance.now()
-  store.shorten()
+/** Les boutons du bas reprennent leur place sous le doigt : on le signale, pour qu'un double appui ne lance pas la manche. */
+async function closeJoin() {
+  joining.value = false
+  emit('moved')
+  await nextTick()
+  joinButton.value?.focus()
 }
 
 const ranking = computed(() => standings(props.game))
@@ -34,7 +37,7 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
 <template>
   <div v-if="left > 0 && !isCorrection" class="status">
     <p role="status">Encore {{ plural(left, 'manche') }}{{ end ? `, fin vers ${aboutTime(end)}` : '' }}</p>
-    <button v-if="left > 1" type="button" aria-label="Raccourcir : jouer une manche sur deux" @click="shorten">Raccourcir</button>
+    <button v-if="game.players.length < MAX_PLAYERS" ref="joinButton" type="button" :aria-expanded="joining" aria-label="Ajouter un joueur qui arrive" @click="joining = !joining">+ Joueur</button>
   </div>
   <div v-if="sheet" class="scroll list"><ScoreSheet :game="game" @correct="store.correctRound" /></div>
   <div v-else class="scroll list">
@@ -43,13 +46,15 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
       <span class="swatch" :style="{ background: game.players[index]!.color }" />
       <span class="who">
         <strong>{{ game.players[index]!.name }}</strong>
-        <small :class="{ negative: last[index]!.total < 0 }">{{ signed(last[index]!.total) }} sur la manche</small>
+        <small v-if="last[index]!.absent">Rejoint la partie</small>
+        <small v-else :class="{ negative: last[index]!.total < 0 }">{{ signed(last[index]!.total) }} sur la manche</small>
       </span>
       <ArtImage v-if="rank === 1" name="capitaine" :size="48" />
       <span class="total display">{{ points(total) }}</span>
     </div>
   </div>
-  <div class="dock">
+  <JoinPanel v-if="joining" :game="game" @close="closeJoin" />
+  <div v-else class="dock">
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
     <button v-else-if="nextCards" type="button" class="btn primary" @click="store.nextRound()">Manche {{ game.rounds.length + 1 }}, {{ plural(nextCards, 'carte') }}</button>
     <button v-else type="button" class="btn primary" @click="$emit('finish')">Couronner le capitaine</button>

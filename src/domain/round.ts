@@ -1,6 +1,6 @@
-import { BONUS_RULES, MAX_LOOT } from './rules'
+import { BONUS_RULES, largestHand, MAX_LOOT } from './rules'
 import { effectiveTricks } from './scoring'
-import type { BonusKey, Game, GameSettings, PlayerRound, Round } from './types'
+import type { BonusKey, Game, GameSettings, Player, PlayerRound, Round } from './types'
 
 const emptyEntry = (): PlayerRound => ({ bid: null, tricks: null, harry: 0, wager: 0, bonuses: {} })
 
@@ -17,10 +17,26 @@ export const activeIndex = (game: Game): number => game.editing ?? game.rounds.l
 
 export const dealerIndex = (game: Game): number => (game.dealer + game.rounds.length - 1) % game.players.length
 
-/** Garde une manche à venir sur deux, en conservant la dernière, la plus riche en points. */
-export function shortenPlan(plan: number[], played: number): number[] {
-  const left = plan.slice(played)
-  return [...plan.slice(0, played), ...left.filter((_, i) => (left.length - 1 - i) % 2 === 0)]
+export const presentCount = (round: Round): number => round.entries.filter((entry) => !entry.absent).length
+
+/** Fait entrer un joueur en cours de partie, à zéro, assis juste après celui dont on donne l'index. */
+export function joinTable(game: Game, player: Player, after: number): void {
+  const seat = after + 1
+  const shift = (index: number): number => (index >= seat ? index + 1 : index)
+  const dealer = shift(dealerIndex(game))
+
+  game.players.splice(seat, 0, player)
+  for (const round of game.rounds) {
+    round.entries.splice(seat, 0, { ...emptyEntry(), bid: 0, absent: true })
+    round.loot = round.loot.map(([a, b]) => [shift(a), shift(b)])
+  }
+
+  // Le donneur de la manche en cours ne change pas : on recale celui de la première manche sur la nouvelle tablée.
+  const count = game.players.length
+  game.dealer = (((dealer - (game.rounds.length - 1)) % count) + count) % count
+  // À plus nombreux, le paquet peut ne plus suffire pour les grosses manches.
+  const most = largestHand(game.settings, count)
+  game.plan = game.plan.map((cards, i) => (i < game.rounds.length ? cards : Math.min(cards, most)))
 }
 
 /** Combien de fois ce joueur peut encore cumuler ce bonus, vu ce que les autres ont déjà pris. */

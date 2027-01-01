@@ -25,8 +25,9 @@ const sums = computed(() => totals(props.game))
           <th scope="row" class="round">
             <button type="button" class="display" :disabled="locked" :aria-label="`Corriger la manche ${r + 1}, ${plural(row.cards, 'carte')}`" @click="$emit('correct', r)">{{ row.cards }}</button>
           </th>
-          <td v-for="(score, i) in row.scores" :key="i" :class="{ missed: !score.made }">
-            <strong>{{ points(score.total) }}</strong><small>{{ score.tricks }}/{{ score.bid }}</small>
+          <td v-for="(score, i) in row.scores" :key="i" :class="{ missed: !score.made && !score.absent }">
+            <span v-if="score.absent" role="img" aria-label="Pas encore arrivé">–</span>
+            <template v-else><strong>{{ points(score.total) }}</strong><small>{{ score.tricks }}/{{ score.bid }}</small></template>
           </td>
         </tr>
       </tbody>

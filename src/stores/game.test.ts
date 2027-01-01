@@ -83,21 +83,56 @@ describe('correction et déroulé', () => {
     expect(state.current!.phase).toBe('score')
   })
 
-  it('annule un raccourcissement', () => {
-    store.start(players, { ...state.settings, fromCards: 1, toCards: 10 })
-    playRound(1, 0, 0)
-    store.shorten()
-    expect(state.current!.plan).toEqual([1, 2, 4, 6, 8, 10])
-    store.undo()
-    expect(state.current!.plan).toHaveLength(10)
-  })
-
   it('fait tourner la donne', () => {
     store.passDealer()
     expect(dealerIndex(state.current!)).toBe(1)
     playRound(1, 0, 0)
     store.nextRound()
     expect(dealerIndex(state.current!)).toBe(2)
+  })
+})
+
+describe('joueur arrivé en retard', () => {
+  const names = () => state.current!.players.map((p) => p.name)
+
+  it('démarre à zéro, à sa place, sans compter dans les manches manquées', () => {
+    store.start(players, { ...state.settings, fromCards: 1, toCards: 3 })
+    playRound(1, 0, 0)
+    store.join('Paul', 0)
+    expect(names()).toEqual(['Léa', 'Paul', 'Hugo', 'Inès'])
+    expect(totals(state.current!)).toEqual([20, 0, 10, 10])
+    store.nextRound()
+    playRound(0, 2, 0, 0)
+    expect(totals(state.current!)).toEqual([40, 40, 30, 30])
+
+    // Corriger la première manche saute Paul.
+    store.correctRound(0)
+    store.goTo('bids')
+    store.bid(0)
+    expect(selected.value).toBe(0)
+    expect(state.lastTable).toEqual(['Léa', 'Paul', 'Hugo', 'Inès'])
+  })
+
+  it("garde le même donneur, puis passe la donne au voisin", () => {
+    store.start(players, { ...state.settings, fromCards: 1, toCards: 5 })
+    playRound(1, 0, 0)
+    store.nextRound()
+    playRound(1, 1, 0)
+    const dealer = () => names()[dealerIndex(state.current!)]
+    expect(dealer()).toBe('Hugo')
+    store.join('Paul', 0)
+    expect(dealer()).toBe('Hugo')
+    store.nextRound()
+    expect(dealer()).toBe('Inès')
+  })
+
+  it("s'annule, et refuse un joueur déjà assis", () => {
+    playRound(1, 0, 0)
+    store.join('léa', 0)
+    expect([names().length, state.crew]).toEqual([3, []])
+    store.join('Paul', 2)
+    store.undo()
+    expect([names(), state.lastTable]).toEqual([['Léa', 'Hugo', 'Inès'], ['Léa', 'Hugo', 'Inès']])
   })
 })
 

@@ -1,3 +1,4 @@
+import { presentCount } from './round'
 import type { Game } from './types'
 
 const MINUTE = 60_000
@@ -22,7 +23,7 @@ function pace(games: Game[]): number | null {
       const duration = Date.parse(round.endedAt) - Date.parse(start)
       if (duration < SHORTEST || duration > LONGEST) return
       time += duration
-      work += workload(round.cards, game.players.length)
+      work += workload(round.cards, presentCount(round))
       count++
     })
   }
