@@ -29,7 +29,7 @@ async function closeJoin() {
 
 const final = computed(() => standings(props.game))
 const previous = computed(() => standings({ ...props.game, rounds: props.game.rounds.slice(0, -1) }))
-const revealed = useRankingReveal(`${props.game.id}-${props.game.rounds.length}`, props.game.rounds.length > 1 && !isCorrection.value)
+const revealed = useRankingReveal(`${props.game.id}-${props.game.rounds.length}-${final.value.map((s) => s.total)}`, props.game.rounds.length > 1 && !isCorrection.value)
 const ranking = computed(() => (revealed.value ? final.value : previous.value))
 /** Places gagnées ou perdues sur la manche. */
 const climb = (player: number): number => {
@@ -50,11 +50,11 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
   </div>
   <div v-if="sheet" class="scroll list"><ScoreSheet :game="game" @correct="store.correctRound" /></div>
   <TransitionGroup v-else tag="div" name="rank" class="scroll list">
-    <div v-for="{ index, rank, total } in ranking" :key="index" class="row paper" :class="{ leader: rank === 1 }">
+    <div v-for="{ index, rank, total } in ranking" :key="game.players[index]!.name" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
       <span class="swatch" :style="{ background: game.players[index]!.color }" />
       <span class="who">
-        <strong>{{ game.players[index]!.name }} <span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
+        <strong><span class="name">{{ game.players[index]!.name }}</span><span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
         <small v-if="last[index]!.absent">Rejoint la partie</small>
         <small v-else :class="{ negative: last[index]!.total < 0 }">{{ signed(last[index]!.total) }} sur la manche</small>
       </span>
@@ -79,10 +79,23 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
 .rank-move {
   transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
 }
+.who strong {
+  display: flex;
+  gap: 6px;
+}
+/* Un prénom long se coupe, jamais la flèche. */
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .climb {
+  flex: none;
   color: var(--good);
 }
-.climb.down {
+.leader .climb {
+  color: #084d40;
+}
+.row .climb.down {
   color: var(--bad);
 }
 .actions {
@@ -121,7 +134,6 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
 }
 .who strong,
 .who small {
-  display: block;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -131,6 +143,7 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
   font-size: 18px;
 }
 .who small {
+  display: block;
   font-size: 14px;
   font-weight: 600;
   color: var(--good);

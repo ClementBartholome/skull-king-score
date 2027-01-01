@@ -31,7 +31,7 @@ const detail = (player: number): string =>
 
 const final = computed(() => matchStandings(props.match))
 const previous = computed(() => matchStandings({ ...props.match, rounds: props.match.rounds.slice(0, -1) }))
-const revealed = useRankingReveal(`${props.match.id}-${props.match.rounds.length}`, props.match.rounds.length > 1 && !isCorrection.value)
+const revealed = useRankingReveal(`${props.match.id}-${props.match.rounds.length}-${final.value.map((s) => s.total)}`, props.match.rounds.length > 1 && !isCorrection.value)
 const ranking = computed(() => (revealed.value ? final.value : previous.value))
 /** Places gagnées ou perdues sur la manche. */
 const climb = (player: number): number => {
@@ -54,11 +54,11 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
     <RoundTable :match="match" @correct="store.correctRound" />
   </div>
   <TransitionGroup v-else tag="div" name="rank" class="scroll list">
-    <div v-for="{ index, rank, total } in ranking" :key="index" class="row paper" :class="{ leader: rank === 1 }">
+    <div v-for="{ index, rank, total } in ranking" :key="match.players[index]!.name" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
       <span class="swatch" :style="{ background: match.players[index]!.color }" />
       <span class="who">
-        <strong>{{ match.players[index]!.name }} <span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
+        <strong><span class="name">{{ match.players[index]!.name }}</span><span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
         <small>{{ detail(index) }}</small>
       </span>
       <ArtImage v-if="rank === 1" name="mentaliste-roi" :size="58" />
@@ -80,10 +80,23 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
 .rank-move {
   transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
 }
+.who strong {
+  display: flex;
+  gap: 6px;
+}
+/* Un prénom long se coupe, jamais la flèche. */
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .climb {
+  flex: none;
   color: var(--good);
 }
-.climb.down {
+.leader .climb {
+  color: #084d40;
+}
+.row .climb.down {
   color: var(--bad);
 }
 .list {
@@ -117,7 +130,6 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
 }
 .who strong,
 .who small {
-  display: block;
   overflow: hidden;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -127,6 +139,7 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
   font-size: 18px;
 }
 .who small {
+  display: block;
   font-size: 15px;
   font-weight: 600;
   white-space: pre;

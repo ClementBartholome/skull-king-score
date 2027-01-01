@@ -23,7 +23,7 @@ const filter = computed<Filter>(() => (both.value ? chosen.value : mindUp.histor
 const skullKingPlayers = computed(() => playerStats(skullKing.history))
 const mindUpPlayers = computed(() => mindUpStats(mindUp.history))
 /** La couleur du pion, d'après la partie la plus récente où joue chaque prénom. */
-const colors = computed(() => new Map([...mindUp.history, ...skullKing.history].reverse().flatMap((game) => game.players.map((p) => [keyOf(p.name), p.color] as const))))
+const colors = computed(() => new Map([...mindUp.history, ...skullKing.history].sort((a, b) => a.startedAt.localeCompare(b.startedAt)).flatMap((game) => game.players.map((p) => [keyOf(p.name), p.color] as const))))
 const colorOf = (name: string): string => colors.value.get(keyOf(name)) ?? '#8c5a34'
 const percent = (made: number, bids: number) => (bids ? Math.round((100 * made) / bids) : 0)
 
@@ -189,6 +189,12 @@ header p,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.page :focus-visible {
+  outline-color: var(--ink);
+}
+.page .bar div {
+  background: #2b6f8f;
 }
 .page .icon-btn {
   background: #2b6f8f;
