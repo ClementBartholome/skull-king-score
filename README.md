@@ -32,6 +32,7 @@ Les jeux sont rangés sur une étagère. Ils partagent les joueurs et le carnet 
 ### Pour tous les jeux
 
 - L'écran reste allumé pendant la partie.
+- À tout moment, mettre la partie en pause, la terminer ou la supprimer.
 - Partage du résultat.
 - Fonctionne hors ligne.
 

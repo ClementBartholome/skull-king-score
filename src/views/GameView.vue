@@ -3,17 +3,20 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BidsPanel from '../components/BidsPanel.vue'
 import HelpPanel from '../components/HelpPanel.vue'
+import LeavePanel from '../components/LeavePanel.vue'
 import PlayPanel from '../components/PlayPanel.vue'
 import ScorePanel from '../components/ScorePanel.vue'
 import { activeIndex } from '../domain/round'
-import { standings } from '../domain/scoring'
+import { completedRounds, standings } from '../domain/scoring'
 import { plural } from '../format'
 import { useGameStore } from '../stores/game'
+import { useTapGuard } from '../tapGuard'
 import { useWakeLock } from '../wakeLock'
 
 const store = useGameStore()
 const router = useRouter()
 const help = ref(false)
+const leaving = ref(false)
 useWakeLock()
 
 const game = computed(() => store.state.current)
@@ -38,10 +41,8 @@ const subtitle = computed(() => {
     : `Manche ${number.value} sur ${count}, ${plural(round.value.cards, 'carte')}`
 })
 
-const DOUBLE_TAP_MS = 400
 const heading = ref<HTMLElement>()
-let ignoreTapsUntil = 0
-const ignoreTaps = () => (ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS)
+const { ignoreTaps, guard } = useTapGuard()
 
 watch(
   () => game.value?.phase,
@@ -53,23 +54,29 @@ watch(
   },
 )
 
-/** Au changement d'étape, le second appui d'un double appui tomberait sur un bouton du nouvel écran. */
-function guard(event: MouseEvent) {
-  if (performance.now() < ignoreTapsUntil) {
-    event.stopPropagation()
-    event.preventDefault()
-  }
+const showResult = (id: string) => router.replace({ name: 'result', params: { id } })
+const finish = () => showResult(store.finish())
+
+function closeLeave() {
+  leaving.value = false
+  ignoreTaps()
 }
 
-function finish() {
-  router.replace({ name: 'result', params: { id: store.finish() } })
+function discard() {
+  const { id } = game.value!
+  const logged = store.isLogged.value
+  store.discard()
+  if (logged) showResult(id)
+  else router.replace({ name: 'home' })
 }
 </script>
 
 <template>
   <main v-if="game && round" class="screen" @click.capture="guard">
     <header>
-      <RouterLink class="cards paper display" :to="{ name: 'home' }" aria-label="Retour à l'accueil">{{ round.cards }}</RouterLink>
+      <button type="button" class="icon-btn" aria-label="Quitter la partie" aria-haspopup="dialog" @click="leaving = true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
       <div class="titles">
         <h1 ref="heading" tabindex="-1">{{ title }}</h1>
         <p>{{ subtitle }}</p>
@@ -82,7 +89,20 @@ function finish() {
     <HelpPanel v-if="help" :settings="game.settings" @close="help = false" />
     <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${number}`" :game="game" :round="round" />
     <PlayPanel v-else-if="game.phase === 'play'" :key="`play-${number}`" :game="game" :round="round" />
-    <ScorePanel v-else :game="game" @finish="finish" @moved="ignoreTaps" />
+    <ScorePanel v-else :game="game" @finish="finish" @leave="leaving = true" @moved="ignoreTaps" />
+    <LeavePanel
+      v-if="leaving"
+      title="Quitter la partie ?"
+      can-pause
+      :completed="completedRounds(game).length"
+      :ongoing="game.phase !== 'score' && game.editing === null"
+      :can-stop="store.canStop.value"
+      :logged="store.isLogged.value"
+      @close="closeLeave"
+      @pause="router.push({ name: 'home' })"
+      @stop="showResult(store.stop())"
+      @discard="discard"
+    />
   </main>
 </template>
 
@@ -92,19 +112,6 @@ header {
   align-items: center;
   gap: 12px;
   padding: 14px 16px 10px;
-}
-.cards {
-  flex: none;
-  width: 38px;
-  height: 50px;
-  border-radius: 6px;
-  color: var(--red);
-  font-size: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  box-shadow: 0 2px 0 var(--felt-deep);
 }
 .titles {
   flex: 1;

@@ -9,10 +9,9 @@ import { useMindUpStore } from '../store'
 import RoundTable from './RoundTable.vue'
 
 const props = defineProps<{ match: Match }>()
-const emit = defineEmits<{ finish: []; moved: [] }>()
+const emit = defineEmits<{ finish: []; leave: []; moved: [] }>()
 const store = useMindUpStore()
 const { isCorrection } = store
-const stopping = ref(false)
 const sheet = ref(false)
 
 const joining = ref(false)
@@ -61,14 +60,9 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
     <button v-else-if="over" type="button" class="btn primary" @click="$emit('finish')">Voir le podium</button>
     <button v-else type="button" class="btn primary" @click="store.nextRound()">Manche {{ match.rounds.length + 1 }}, {{ plural(handSize(match.rounds.length), 'carte') }}</button>
-    <!-- La confirmation change de côté, pour qu'un double appui n'arrête pas la partie. -->
-    <div v-if="stopping" class="two">
-      <button type="button" class="btn quiet" @click="$emit('finish')">Oui, arrêter ici</button>
-      <button type="button" class="btn quiet" @click="stopping = false">Non, continuer</button>
-    </div>
-    <div v-else class="two">
+    <div class="two">
       <button type="button" class="btn quiet" :aria-pressed="sheet" @click="sheet = !sheet">{{ sheet ? 'Classement' : 'Feuille de score' }}</button>
-      <button v-if="!over && !isCorrection" type="button" class="btn quiet" @click="stopping = true">Arrêter ici</button>
+      <button v-if="!over && !isCorrection" type="button" class="btn quiet" @click="$emit('leave')">Arrêter ici</button>
     </div>
   </div>
 </template>

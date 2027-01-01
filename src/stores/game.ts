@@ -2,7 +2,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
 import { keyOf } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
-import { isRoundValid } from '../domain/scoring'
+import { completedRounds, isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
 import { loadState, parseState, saveState, STORAGE_KEY } from './storage'
 
@@ -187,6 +187,28 @@ function finish(): string {
   return game.id
 }
 
+/** Peut-on terminer tout de suite ? Il faut des points acquis et, si l'on corrige une manche, qu'elle soit valide. */
+const canStop = computed(() => {
+  const game = state.current
+  if (!game) return false
+  return game.editing === null ? completedRounds(game).length > 0 : isRoundValid(currentRound(game))
+})
+
+/** Termine la partie sans attendre la dernière manche. Celle qui est commencée ne compte pas. */
+function stop(): string {
+  const game = requireGame()
+  if (game.editing === null && game.phase !== 'score') game.rounds.pop()
+  game.editing = null
+  game.phase = 'score'
+  return finish()
+}
+
+/** Abandonne la partie en cours. Si elle vient de l'historique, l'original y reste. */
+function discard(): void {
+  state.current = null
+  past.value = []
+}
+
 /** Reprend une copie d'une partie terminée : l'original reste dans l'historique tant que la correction n'est pas validée. */
 function resume(id: string, round: number): void {
   const game = state.history.find((g) => g.id === id)
@@ -199,6 +221,9 @@ function resume(id: string, round: number): void {
 /** La partie ouverte vient-elle de l'historique, sans nouvelle manche ? Dès qu'on la poursuit, c'est une partie comme une autre. */
 const isCorrection = computed(() => state.history.some((g) => g.id === state.current?.id && g.rounds.length === state.current.rounds.length))
 
+/** La partie ouverte a-t-elle déjà sa place dans l'historique ? */
+const isLogged = computed(() => state.history.some((g) => g.id === state.current?.id))
+
 /** Vrai si remplacer la partie en cours ferait perdre des manches. */
 const wouldLoseGame = computed(() => !!state.current && !isCorrection.value)
 
@@ -210,8 +235,8 @@ const canUndo = computed(() => past.value.length > 0)
 
 export function useGameStore() {
   return {
-    state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection,
-    addToCrew, removeFromCrew, suggestedPlayers, start, finish, resume, remove,
+    state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, canStop,
+    addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove,
     act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }
 }

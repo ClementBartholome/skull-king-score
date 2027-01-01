@@ -3,7 +3,7 @@ import { keyOf } from '../../domain/stats'
 import type { Player } from '../../domain/types'
 import { useGameStore } from '../../stores/game'
 import {
-  activeIndex, canCloseRound, createRound, isLastRound, isSetupDone, joinMatch, type Match, nextToCount, OBJECTIVE_LIMITS, type ObjectiveMode, toggleObjective,
+  activeIndex, canCloseRound, completedRounds, createRound, isLastRound, isSetupDone, joinMatch, type Match, nextToCount, OBJECTIVE_LIMITS, type ObjectiveMode, toggleObjective,
 } from './domain/match'
 import { MAX_PLAYERS } from './domain/scoring'
 import type { ObjectiveId, PlayerRound, Round } from './domain/types'
@@ -182,6 +182,28 @@ function finish(): string {
   return match.id
 }
 
+/** Peut-on terminer tout de suite ? Il faut des points acquis et, si l'on corrige une manche, qu'elle soit valide. */
+const canStop = computed(() => {
+  const match = state.current
+  if (!match) return false
+  return match.editing === null ? completedRounds(match).length > 0 : canCloseRound(activeRound(match), match.editing)
+})
+
+/** Termine la partie sans attendre la dernière manche. Celle qui est commencée ne compte pas. */
+function stop(): string {
+  const match = requireMatch()
+  if (match.editing === null && match.phase !== 'ranking') match.rounds.pop()
+  match.editing = null
+  match.phase = 'ranking'
+  return finish()
+}
+
+/** Abandonne la partie en cours. Si elle vient de l'historique, l'original y reste. */
+function discard(): void {
+  state.current = null
+  past.value = []
+}
+
 /** Reprend une copie d'une partie terminée : l'original reste dans l'historique tant que la correction n'est pas validée. */
 function resume(id: string, round: number): void {
   const match = state.history.find((m) => m.id === id)
@@ -194,6 +216,9 @@ function resume(id: string, round: number): void {
 
 const isCorrection = computed(() => state.history.some((m) => m.id === state.current?.id && m.rounds.length === state.current.rounds.length))
 
+/** La partie ouverte a-t-elle déjà sa place dans l'historique ? */
+const isLogged = computed(() => state.history.some((m) => m.id === state.current?.id))
+
 /** Vrai si remplacer la partie en cours ferait perdre des manches. */
 const wouldLoseMatch = computed(() => !!state.current && !isCorrection.value)
 
@@ -205,8 +230,8 @@ const canUndo = computed(() => past.value.length > 0)
 
 export function useMindUpStore() {
   return {
-    state, selected, saveFailed, canUndo, isCorrection, wouldLoseMatch,
-    suggestedPlayers, start, finish, resume, remove,
+    state, selected, saveFailed, canUndo, isCorrection, isLogged, canStop, wouldLoseMatch,
+    suggestedPlayers, start, finish, stop, discard, resume, remove,
     act, undo, editEntry, pickObjective, startCount, backToSetup, countNext, decide, closeRound, correctRound, join, nextRound,
   }
 }
