@@ -16,7 +16,7 @@ const props = defineProps<{
   logged: boolean
   canPause?: boolean
 }>()
-const emit = defineEmits<{ close: []; pause: []; stop: []; discard: [] }>()
+const emit = defineEmits<{ close: []; pause: []; players: []; stop: []; discard: [] }>()
 
 const dialog = ref<HTMLDialogElement>()
 const confirming = ref(false)
@@ -54,6 +54,7 @@ async function discard() {
       <p v-else-if="ongoing">La manche en cours ne comptera pas dans le classement.</p>
       <button v-if="canStop" type="button" class="btn primary" @click="$emit('stop')">Terminer et voir le podium</button>
       <button v-if="canPause" type="button" class="btn" @click="$emit('pause')">Mettre en pause</button>
+      <button v-if="canPause" type="button" class="btn" aria-haspopup="dialog" @click="$emit('players')">Modifier un joueur</button>
       <button type="button" class="btn" @click="discard">{{ logged ? 'Abandonner les changements' : 'Supprimer la partie' }}</button>
       <button type="button" class="btn quiet" @click="dialog?.close()">{{ canPause ? 'Continuer à jouer' : 'Annuler' }}</button>
     </div>

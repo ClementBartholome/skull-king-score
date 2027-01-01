@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import LeavePanel from '../../../components/LeavePanel.vue'
+import PlayersScreen from '../../../components/PlayersScreen.vue'
 import { plural } from '../../../format'
 import { useTapGuard } from '../../../tapGuard'
 import { useWakeLock } from '../../../wakeLock'
@@ -17,6 +18,7 @@ const store = useMindUpStore()
 const router = useRouter()
 const objectives = ref(false)
 const leaving = ref(false)
+const managing = ref(false)
 useWakeLock()
 
 const match = computed(() => store.state.current)
@@ -65,6 +67,11 @@ function closeLeave() {
   ignoreTaps()
 }
 
+function closePlayers() {
+  managing.value = false
+  heading.value?.focus()
+}
+
 function discard() {
   const { id } = match.value!
   const logged = store.isLogged.value
@@ -77,7 +84,7 @@ function discard() {
 <template>
   <main v-if="match && round" class="screen" @click.capture="guard">
     <header>
-      <button type="button" class="icon-btn" aria-label="Quitter la partie" aria-haspopup="dialog" @click="leaving = true">
+      <button type="button" class="icon-btn" aria-label="Menu de la partie" aria-haspopup="dialog" @click="leaving = true">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
       <div class="titles">
@@ -95,7 +102,7 @@ function discard() {
     <RankingPanel v-else :match="match" @finish="finish" @moved="ignoreTaps" />
     <LeavePanel
       v-if="leaving"
-      title="Quitter la partie ?"
+      title="Menu de la partie"
       can-pause
       :completed="completedRounds(match).length"
       :ongoing="match.phase !== 'ranking' && match.editing === null"
@@ -103,10 +110,12 @@ function discard() {
       :untouched="store.isUntouched.value"
       :logged="store.isLogged.value"
       @close="closeLeave"
+      @players="((leaving = false), (managing = true))"
       @pause="router.push({ name: 'home' })"
       @stop="showResult(store.stop())"
       @discard="discard"
     />
+    <PlayersScreen v-if="managing" @close="closePlayers" />
   </main>
 </template>
 

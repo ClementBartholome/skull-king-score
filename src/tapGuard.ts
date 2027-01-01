@@ -13,3 +13,11 @@ export function useTapGuard() {
     },
   }
 }
+
+/** À appeler juste avant de fermer un panneau : le second appui d'un double appui tomberait sur ce qu'il recouvrait. */
+export function swallowTaps(): void {
+  const { ignoreTaps, guard } = useTapGuard()
+  ignoreTaps()
+  window.addEventListener('click', guard, true)
+  setTimeout(() => window.removeEventListener('click', guard, true), DOUBLE_TAP_MS + 100)
+}

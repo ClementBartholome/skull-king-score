@@ -1,5 +1,5 @@
 import { completedRounds, scoreRound, standings } from './scoring'
-import type { Game } from './types'
+import type { Game, Player } from './types'
 
 export interface PlayerStats {
   name: string
@@ -15,20 +15,20 @@ export const MAX_NAME = 20
 export const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME).trim()
 export const keyOf = (name: string): string => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')
 
-interface Renamable {
-  players: { name: string }[]
+interface Seated {
+  players: Player[]
 }
 
-/** Change un prénom dans des parties. Les scores suivent l'ordre des joueurs, pas leur prénom : rien d'autre ne bouge. */
-export function renameIn(games: readonly (Renamable | null)[], from: string, to: string): void {
-  for (const game of games) for (const player of game?.players ?? []) if (keyOf(player.name) === keyOf(from)) player.name = to
+/** Modifie des joueurs dans des parties. Les scores suivent l'ordre des joueurs, pas leur prénom : rien d'autre ne bouge. */
+export function changePlayers(games: readonly (Seated | null)[], change: (player: Player) => void): void {
+  for (const game of games) game?.players.forEach(change)
 }
 
-/** Change un prénom dans les instantanés d'« Annuler », sinon annuler un geste ramènerait l'ancien. */
-export const renameInSnapshots = (snapshots: readonly string[], from: string, to: string): string[] =>
+/** Fait de même dans les instantanés d'« Annuler », sinon annuler un geste ramènerait l'ancien prénom. */
+export const changeSnapshots = (snapshots: readonly string[], change: (player: Player) => void): string[] =>
   snapshots.map((text) => {
-    const snapshot = JSON.parse(text) as Renamable
-    renameIn([snapshot], from, to)
+    const snapshot = JSON.parse(text) as Seated
+    changePlayers([snapshot], change)
     return JSON.stringify(snapshot)
   })
 
