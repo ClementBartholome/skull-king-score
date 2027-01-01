@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { changeTricks } from '../domain/round'
+import { totals } from '../domain/scoring'
+import { useGameStore } from './game'
+import { defaultState } from './storage'
+
+const store = useGameStore()
+const { state, selected } = store
+const players = ['Léa', 'Hugo', 'Inès'].map((name) => ({ name, color: '#000' }))
+
+/** Joue une manche où les paris donnés sont tous tenus. */
+function playRound(...bids: number[]) {
+  bids.forEach((bid) => store.bid(bid))
+  store.goTo('play')
+  store.validateRound()
+}
+
+beforeEach(() => {
+  Object.assign(state, defaultState())
+  store.start(players, { ...state.settings, fromCards: 1, toCards: 2 })
+})
+
+describe('saisie et annulation', () => {
+  it('passe au joueur suivant à chaque pari, et Annuler revient au joueur concerné', () => {
+    store.bid(1)
+    expect(selected.value).toBe(1)
+    store.undo()
+    expect([selected.value, state.current!.rounds[0]!.entries[0]!.bid]).toEqual([0, null])
+  })
+
+  it('Annuler traverse les étapes', () => {
+    playRound(1, 0, 0)
+    expect(state.current!.phase).toBe('score')
+    store.undo()
+    expect(state.current!.phase).toBe('play')
+    store.undo()
+    expect(state.current!.phase).toBe('bids')
+  })
+
+  it('refuse de valider une manche dont le nombre de plis est faux', () => {
+    playRound(1, 1, 0)
+    expect(state.current!.phase).toBe('play')
+  })
+
+  it('permet de corriger un pari après le lancement de la manche', () => {
+    playRound(1, 1, 0)
+    store.goTo('bids')
+    selected.value = 1
+    store.bid(0)
+    store.goTo('play')
+    store.validateRound()
+    expect(totals(state.current!)).toEqual([20, 10, 10])
+  })
+})
+
+describe('fin de partie et correction', () => {
+  it("range la partie dans l'historique", () => {
+    playRound(1, 0, 0)
+    store.nextRound()
+    playRound(1, 1, 0)
+    store.nextRound()
+    expect(state.current!.rounds).toHaveLength(2)
+    const id = store.finish()
+    expect([state.current, state.history.map((g) => g.id)]).toEqual([null, [id]])
+  })
+
+  it("garde l'original tant que la correction n'est pas validée", () => {
+    playRound(1, 0, 0)
+    const id = store.finish()
+    store.resume(id)
+    store.act((_, round) => changeTricks(round, 0, -1))
+    expect(totals(state.history[0]!)).toEqual([20, 10, 10])
+    expect(store.wouldLoseGame.value).toBe(false)
+    store.start(players, state.settings)
+    expect(state.history).toHaveLength(1)
+    expect(store.wouldLoseGame.value).toBe(true)
+  })
+
+  it('une partie corrigée garde sa date et sa place', () => {
+    playRound(1, 0, 0)
+    const id = store.finish()
+    state.history[0]!.finishedAt = '2026-12-01T12:00:00.000Z'
+    store.start(players, state.settings)
+    playRound(1, 0, 0)
+    store.finish()
+    store.resume(id)
+    store.act((_, round) => {
+      changeTricks(round, 0, -1)
+      changeTricks(round, 1, 1)
+    })
+    store.validateRound()
+    store.finish()
+    expect(state.history).toHaveLength(2)
+    expect(state.history[1]).toMatchObject({ id, finishedAt: '2026-12-01T12:00:00.000Z' })
+    expect(totals(state.history[1]!)).toEqual([-10, -10, 10])
+  })
+})

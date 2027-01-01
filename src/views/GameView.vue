@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import BidsPanel from '../components/BidsPanel.vue'
+import HelpPanel from '../components/HelpPanel.vue'
+import PlayPanel from '../components/PlayPanel.vue'
+import ScorePanel from '../components/ScorePanel.vue'
+import { standings } from '../domain/scoring'
+import { plural } from '../format'
+import { useGameStore } from '../stores/game'
+
+const store = useGameStore()
+const router = useRouter()
+const help = ref(false)
+
+const game = computed(() => store.state.current)
+const round = computed(() => game.value?.rounds.at(-1))
+
+const title = computed(() => {
+  if (!game.value) return ''
+  if (help.value) return 'Les bonus'
+  if (game.value.phase === 'bids') return 'Les paris'
+  if (game.value.phase === 'play') return 'Manche en cours'
+  const [first, second] = standings(game.value)
+  return second?.rank === 1 ? 'Égalité en tête' : `${game.value.players[first!.index]!.name} mène`
+})
+
+const subtitle = computed(() => {
+  if (!game.value || !round.value) return ''
+  const number = game.value.rounds.length
+  const count = store.schedule.value.length
+  return game.value.phase === 'score' && !help.value
+    ? `Après ${plural(number, 'manche')} sur ${count}`
+    : `Manche ${number} sur ${count}, ${plural(round.value.cards, 'carte')}`
+})
+
+const DOUBLE_TAP_MS = 400
+const heading = ref<HTMLElement>()
+let ignoreTapsUntil = 0
+
+watch(
+  () => game.value?.phase,
+  async () => {
+    help.value = false
+    ignoreTapsUntil = performance.now() + DOUBLE_TAP_MS
+    await nextTick()
+    heading.value?.focus()
+  },
+)
+
+/** Au changement d'étape, le second appui d'un double appui tomberait sur un bouton du nouvel écran. */
+function guard(event: MouseEvent) {
+  if (performance.now() < ignoreTapsUntil) {
+    event.stopPropagation()
+    event.preventDefault()
+  }
+}
+
+function finish() {
+  router.replace({ name: 'result', params: { id: store.finish() } })
+}
+</script>
+
+<template>
+  <main v-if="game && round" class="screen" @click.capture="guard">
+    <header>
+      <RouterLink class="cards paper display" :to="{ name: 'home' }" aria-label="Retour à l'accueil">{{ round.cards }}</RouterLink>
+      <div class="titles">
+        <h1 ref="heading" tabindex="-1">{{ title }}</h1>
+        <p>{{ subtitle }}</p>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Annuler le dernier geste" :disabled="help || !store.canUndo.value" @click="store.undo()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" /></svg>
+      </button>
+      <button type="button" class="icon-btn display question" aria-label="Combien ça rapporte ?" :aria-pressed="help" @click="help = !help">?</button>
+    </header>
+    <HelpPanel v-if="help" :settings="game.settings" @close="help = false" />
+    <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${game.rounds.length}`" :game="game" :round="round" />
+    <PlayPanel v-else-if="game.phase === 'play'" :key="`play-${game.rounds.length}`" :game="game" :round="round" />
+    <ScorePanel v-else :game="game" @finish="finish" />
+  </main>
+</template>
+
+<style scoped>
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+.cards {
+  flex: none;
+  width: 38px;
+  height: 50px;
+  border-radius: 6px;
+  color: var(--red);
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--felt-deep);
+}
+.titles {
+  flex: 1;
+}
+h1 {
+  font-size: clamp(19px, 5.8vw, 24px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+}
+.titles p {
+  font-size: 14px;
+  color: var(--soft);
+}
+.question {
+  font-size: 26px;
+}
+</style>

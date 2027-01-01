@@ -1,0 +1,163 @@
+import { computed, reactive, ref, watch } from 'vue'
+import { createRound, setBid } from '../domain/round'
+import { cardsPerRound } from '../domain/rules'
+import { isRoundValid } from '../domain/scoring'
+import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
+import { loadState, parseState, saveState, STORAGE_KEY } from './storage'
+
+const PLAYER_COLORS = ['#d4472f', '#2b6fc2', '#e0a010', '#7a4bb0', '#2a2f36', '#d6679b', '#2fa38d', '#8c5a34', '#7f8f1f', '#5b7a92']
+const MAX_UNDO = 60
+
+const state = reactive(loadState())
+/** Instantanés de la partie avant chaque geste, du plus ancien au plus récent. */
+const past = ref<string[]>([])
+
+/** Joueur dont on saisit les informations. */
+const selected = ref(firstMissingBid(state.current))
+const saveFailed = ref(false)
+
+watch(state, () => (saveFailed.value = !saveState(state)), { deep: true })
+
+// L'app est ouverte dans un autre onglet : on suit ce qu'il enregistre au lieu de l'écraser.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY) return
+    Object.assign(state, parseState(event.newValue))
+    past.value = []
+    selected.value = firstMissingBid(state.current)
+  })
+}
+
+function firstMissingBid(game: Game | null): number {
+  return Math.max(0, game?.rounds.at(-1)?.entries.findIndex((entry) => entry.bid === null) ?? 0)
+}
+
+const schedule = computed(() => (state.current ? cardsPerRound(state.current.settings, state.current.players.length) : []))
+
+function requireGame(): Game {
+  if (!state.current) throw new Error('Aucune partie en cours')
+  return state.current
+}
+
+const currentRound = (game: Game): Round => game.rounds[game.rounds.length - 1]!
+
+/** Modifie la partie en gardant de quoi annuler. */
+function act(change: (game: Game, round: Round) => void): void {
+  const game = requireGame()
+  past.value.push(JSON.stringify({ rounds: game.rounds, phase: game.phase, selected: selected.value }))
+  if (past.value.length > MAX_UNDO) past.value.shift()
+  change(game, currentRound(game))
+}
+
+/** Le réglage vaut pour toute la partie : les scores des manches déjà jouées suivent. */
+function setBonusOnMiss(value: boolean): void {
+  requireGame().settings.bonusOnMiss = value
+}
+
+function undo(): void {
+  const snapshot = past.value.pop()
+  if (!snapshot) return
+  const { selected: index, ...saved } = JSON.parse(snapshot) as Pick<Game, 'rounds' | 'phase'> & { selected: number }
+  Object.assign(requireGame(), saved)
+  selected.value = index
+}
+
+function addToCrew(name: string): Player | null {
+  const clean = name.trim().replace(/\s+/g, ' ').slice(0, 20)
+  if (!clean) return null
+  const known = state.crew.find((p) => p.name.toLocaleLowerCase('fr') === clean.toLocaleLowerCase('fr'))
+  if (known) return known
+  const color = PLAYER_COLORS.find((c) => !state.crew.some((p) => p.color === c)) ?? PLAYER_COLORS[state.crew.length % PLAYER_COLORS.length]!
+  const player = { name: clean, color }
+  state.crew.push(player)
+  return player
+}
+
+function removeFromCrew(name: string): void {
+  state.crew = state.crew.filter((p) => p.name !== name)
+}
+
+function start(players: Player[], settings: GameSettings): void {
+  state.settings = { ...settings }
+  past.value = []
+  selected.value = 0
+  state.current = {
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    players: players.map((p) => ({ ...p })),
+    settings: { ...settings },
+    rounds: [createRound(cardsPerRound(settings, players.length)[0]!, players.length)],
+    phase: 'bids',
+  }
+}
+
+/** Change d'étape, en repartant du premier joueur. */
+function goTo(phase: Phase): void {
+  act((game) => (game.phase = phase))
+  selected.value = 0
+}
+
+/** Enregistre le pari du joueur sélectionné, puis passe au prochain joueur sans pari. */
+function bid(value: number): void {
+  const index = selected.value
+  act((_, round) => setBid(round, index, value))
+  const { entries } = currentRound(requireGame())
+  for (let step = 1; step < entries.length; step++) {
+    const next = (index + step) % entries.length
+    if (entries[next]!.bid === null) {
+      selected.value = next
+      return
+    }
+  }
+}
+
+function validateRound(): void {
+  if (isRoundValid(currentRound(requireGame()))) goTo('score')
+}
+
+function nextRound(): void {
+  const cards = schedule.value[requireGame().rounds.length]
+  if (cards === undefined) return
+  act((game) => {
+    game.rounds.push(createRound(cards, game.players.length))
+    game.phase = 'bids'
+  })
+  selected.value = 0
+}
+
+/** Range la partie dans l'historique. Une partie corrigée y garde sa place et sa date. */
+function finish(): string {
+  const game = requireGame()
+  const index = state.history.findIndex((g) => g.id === game.id)
+  game.finishedAt = state.history[index]?.finishedAt ?? new Date().toISOString()
+  if (index < 0) state.history.unshift(game)
+  else state.history[index] = game
+  state.current = null
+  past.value = []
+  return game.id
+}
+
+/** Reprend une copie d'une partie terminée : l'original reste dans l'historique tant que la correction n'est pas validée. */
+function resume(id: string): void {
+  const game = state.history.find((g) => g.id === id)
+  if (!game || state.current) return
+  past.value = []
+  selected.value = 0
+  state.current = { ...(JSON.parse(JSON.stringify(game)) as Game), finishedAt: null, phase: 'play' }
+}
+
+/** Vrai si remplacer la partie en cours ferait perdre des manches. */
+const wouldLoseGame = computed(() => !!state.current && !state.history.some((g) => g.id === state.current!.id))
+
+function remove(id: string): void {
+  state.history = state.history.filter((g) => g.id !== id)
+}
+
+const canUndo = computed(() => past.value.length > 0)
+
+export function useGameStore() {
+  return {
+    state, schedule, selected, saveFailed, canUndo, wouldLoseGame, act, undo, setBonusOnMiss, addToCrew, removeFromCrew, start, goTo, bid, validateRound, nextRound, finish, resume, remove,
+  }
+}
