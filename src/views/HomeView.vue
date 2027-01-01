@@ -282,4 +282,32 @@ h1 {
     min-height: 48px;
   }
 }
+/* Petite fenêtre : l'étagère se tasse pour tenir en entier, avec le bouton de reprise. */
+@media (max-height: 660px) {
+  h1 {
+    padding: 10px 18px 6px;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+  .boxes {
+    flex: 1000 0 150px;
+  }
+  .things {
+    flex: 1 0 116px;
+  }
+  .book {
+    height: 74px;
+  }
+  .title {
+    padding: 2px 6px;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .decor img {
+    height: 62px;
+  }
+  .decor img:last-child {
+    margin-bottom: -6px;
+  }
+}
 </style>

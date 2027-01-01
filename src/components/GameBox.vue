@@ -147,4 +147,22 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
     margin-bottom: 14px;
   }
 }
+@media (max-height: 660px) {
+  .cover {
+    margin-top: 8px;
+  }
+  .name {
+    margin: 2px auto 8px;
+    font-size: min(12.6vw, 6.6vh, 44px);
+  }
+}
+/* Plus la place pour un dessin lisible : le titre suffit. */
+@media (max-height: 520px) {
+  .cover {
+    display: none;
+  }
+  .name {
+    margin: auto;
+  }
+}
 </style>
