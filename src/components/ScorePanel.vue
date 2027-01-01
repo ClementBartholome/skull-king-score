@@ -53,7 +53,7 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
       <span class="total display">{{ points(total) }}</span>
     </div>
   </div>
-  <JoinPanel v-if="joining" :game="game" @close="closeJoin" />
+  <JoinPanel v-if="joining" :players="game.players" @join="store.join" @close="closeJoin" />
   <div v-else class="dock">
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
     <button v-else-if="nextCards" type="button" class="btn primary" @click="store.nextRound()">Manche {{ game.rounds.length + 1 }}, {{ plural(nextCards, 'carte') }}</button>

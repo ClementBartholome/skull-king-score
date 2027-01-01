@@ -40,9 +40,10 @@ function compared(color: CardColor, kind: 'most' | 'fewest'): Objective['check']
     if (entry.announced !== null) return 'unknown'
     const mine = countOf(entry, color)
     if (kind === 'most' && mine === 0) return 'missed'
-    const counted = round.entries.filter((other) => other.announced === null).map((other) => countOf(other, color))
+    const present = round.entries.filter((other) => !other.absent)
+    const counted = present.filter((other) => other.announced === null).map((other) => countOf(other, color))
     if (counted.some((other) => beats(other, mine))) return 'missed'
-    if (counted.length === round.entries.length) return 'met'
+    if (counted.length === present.length) return 'met'
     // Le meilleur résultat encore possible pour un joueur qui n'a donné que son total.
     const rival = kind === 'most' ? CARDS_PER_COLOR - counted.reduce((sum, count) => sum + count, 0) : 0
     return beats(rival, mine) ? 'unknown' : 'met'
@@ -76,6 +77,7 @@ export const objectiveById = (id: ObjectiveId): Objective => OBJECTIVES.find((ob
 
 /** La décision de la table ne sert que là où les cartes saisies ne suffisent pas. */
 export function objectiveStatus(round: Round, id: ObjectiveId, index: number): ObjectiveStatus {
+  if (round.entries[index]!.absent) return 'missed'
   const status = objectiveById(id).check(round, index)
   const winners = round.decided[id]
   return status === 'unknown' && winners ? (winners.includes(index) ? 'met' : 'missed') : status

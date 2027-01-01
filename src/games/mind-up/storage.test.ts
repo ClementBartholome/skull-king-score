@@ -21,6 +21,10 @@ describe('sauvegarde de Mind Up', () => {
     for (const raw of [null, '', '{', 'null', '42']) expect(parseState(raw)).toEqual(defaultState())
   })
   it('garde une partie correcte', () => expect(current({})).toEqual(match))
+  it("garde la trace d'un retardataire", () => {
+    const late = { rounds: [{ ...first, entries: [entry, entry, { cards: [], bonus: 0, announced: null, absent: true }] }] }
+    expect(current(late)).toEqual({ ...match, ...late })
+  })
   it('accepte une manche en préparation', () => expect(current({ phase: 'setup', rounds: [{ ...first, order: [2] }] })).not.toBeNull())
   it.each([
     { rounds: [] },

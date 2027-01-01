@@ -26,6 +26,7 @@ function isEntry(value: unknown, roundIndex: number): value is PlayerRound {
     entry.cards.length <= handSize(roundIndex) &&
     entry.cards.every((card) => COLORS.includes(card)) &&
     Number.isInteger(entry.bonus) &&
+    (entry.absent === undefined || entry.absent === true) &&
     (entry.announced === null || Number.isInteger(entry.announced))
   )
 }

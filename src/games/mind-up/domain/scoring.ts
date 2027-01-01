@@ -20,6 +20,7 @@ export interface ScoreDetail {
 
 export function scorePlayer(round: Round, index: number): ScoreDetail {
   const entry = round.entries[index]!
+  if (entry.absent) return { columns: 0, bonus: 0, objectives: 0, total: 0, undecided: [] }
   if (entry.announced !== null) return { columns: 0, bonus: 0, objectives: 0, total: entry.announced, undecided: [] }
 
   const columns = columnsOf(entry).reduce((sum, color, column) => sum + countOf(entry, color) * (round.order[column] ?? 0), 0)
@@ -36,9 +37,9 @@ export function scorePlayer(round: Round, index: number): ScoreDetail {
 
 export const scoreRound = (round: Round): ScoreDetail[] => round.entries.map((_, index) => scorePlayer(round, index))
 
-/** Le joueur a-t-il été compté en entier ? */
+/** Le joueur a-t-il été compté en entier ? Un absent n'est pas à compter. */
 export const isEntryComplete = (entry: PlayerRound, roundIndex: number): boolean =>
-  entry.announced !== null || entry.cards.length === handSize(roundIndex)
+  !!entry.absent || entry.announced !== null || entry.cards.length === handSize(roundIndex)
 
 /** Une manche est valable si ses objectifs peuvent être en jeu ensemble et si chacun est compté, sans dépasser les 12 cartes de chaque couleur. */
 export function isRoundValid(round: Round, roundIndex: number): boolean {

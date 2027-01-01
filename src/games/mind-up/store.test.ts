@@ -17,7 +17,7 @@ function play(...totals: number[]) {
 }
 
 beforeEach(() => {
-  useGameStore().state.crew = players
+  useGameStore().state.crew = [...players]
   store.state.history = []
   store.start(players, 'none')
 })
@@ -55,6 +55,24 @@ describe('partie de Mind Up', () => {
     store.undo()
     expect(store.selected.value).toBe(0)
     expect(store.state.current!.rounds[0]!.entries[0]!.announced).toBeNull()
+  })
+
+  it("fait entrer un retardataire entre deux manches, et l'annule", () => {
+    store.join('Zoé', 2)
+    expect(store.state.current!.players).toHaveLength(3)
+    play(10, 20, 30)
+    store.join('Zoé', 2)
+    store.join('zoé', 0)
+    expect(store.state.current!.players.map((p) => p.name)).toEqual(['Léa', 'Hugo', 'Inès', 'Zoé'])
+    store.undo()
+    expect(store.state.current).toMatchObject({ players: { length: 3 }, rounds: [{ entries: { length: 3 } }] })
+  })
+
+  it('corrige une manche en commençant par un joueur présent', () => {
+    play(10, 20, 30)
+    store.join('Zoé', -1)
+    store.correctRound(0)
+    expect(store.selected.value).toBe(1)
   })
 
   it('ne clôt pas une manche incomplète', () => {
