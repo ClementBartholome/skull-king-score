@@ -25,6 +25,22 @@ const winnerSize = (name: string): string => `${Math.min(32, Math.max(18, Math.f
 </template>
 
 <style scoped>
+/* Les cartes se posent de la troisième à la première. */
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+  }
+}
+.place {
+  animation: deal 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.place-2 {
+  animation-delay: 0.2s;
+}
+.place-1 {
+  animation-delay: 0.5s;
+}
 ol,
 ul {
   list-style: none;
