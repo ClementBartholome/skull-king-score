@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import PlayerCard from './PlayerCard.vue'
 import { estimateEnd } from '../domain/pace'
 import { MAX_PLAYERS } from '../domain/rules'
 import { scoreRound, standings } from '../domain/scoring'
@@ -52,7 +53,7 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
   <TransitionGroup v-else tag="div" name="rank" class="scroll list">
     <div v-for="{ index, rank, total } in ranking" :key="game.players[index]!.name" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
-      <span class="swatch" :style="{ background: game.players[index]!.color }" />
+      <PlayerCard :name="game.players[index]!.name" :color="game.players[index]!.color" />
       <span class="who">
         <strong><span class="name">{{ game.players[index]!.name }}</span><span v-if="climb(index)" class="climb" :class="{ down: climb(index) < 0 }" role="img" :aria-label="`${plural(Math.abs(climb(index)), 'place')} ${climb(index) > 0 ? 'gagnée' : 'perdue'}${Math.abs(climb(index)) > 1 ? 's' : ''}`">{{ climb(index) > 0 ? '▲' : '▼' }}{{ Math.abs(climb(index)) }}</span></strong>
         <small v-if="last[index]!.absent">Rejoint la partie</small>
@@ -164,5 +165,11 @@ const end = computed(() => estimateEnd(props.game, store.state.history))
   flex-direction: column;
   gap: 6px;
   padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+@media (max-width: 375px) {
+  .leader {
+    gap: 8px;
+    padding: 0 10px;
+  }
 }
 </style>

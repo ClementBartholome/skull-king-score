@@ -2,7 +2,7 @@
 
 Carnet de score pour les parties de Skull King et de Mind Up, pensé pour le téléphone : on compte les points d'une partie en un minimum de gestes.
 
-![Saisie des bonus, classement avec heure de fin estimée et feuille de score](docs/ecrans.png)
+![Étagère de jeux, saisie des bonus et classement](docs/ecrans.png)
 
 ## Fonctionnalités
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import PlayerCard from './PlayerCard.vue'
 import { dealerIndex } from '../domain/round'
 import { totals } from '../domain/scoring'
 import type { Game, Round } from '../domain/types'
@@ -26,7 +27,7 @@ const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e
   <div ref="list" class="scroll list">
     <template v-for="(player, i) in game.players" :key="i">
       <button v-if="!round.entries[i]!.absent" :data-player="i" type="button" class="row paper" :aria-pressed="selected === i" @click="selected = i">
-        <span class="swatch" :style="{ background: player.color }" />
+        <PlayerCard :name="player.name" :color="player.color" :height="36" />
         <span class="name">{{ player.name }}</span>
         <span class="total">{{ points(sums[i]!) }} pts</span>
         <span class="bid display" :class="{ empty: round.entries[i]!.bid === null }">{{ round.entries[i]!.bid }}</span>
