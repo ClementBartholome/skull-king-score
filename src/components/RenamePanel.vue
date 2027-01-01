@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { cleanName, keyOf, MAX_NAME } from '../domain/stats'
 import { isTaken, knownNames, renamePlayer } from '../players'
+import { useTapGuard } from '../tapGuard'
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -10,7 +11,20 @@ const input = ref<HTMLInputElement>()
 const known = computed(knownNames)
 const from = ref('')
 const to = ref('')
-onMounted(() => dialog.value?.showModal())
+const { ignoreTaps, guard } = useTapGuard()
+onMounted(() => {
+  dialog.value?.showModal()
+  ignoreTaps()
+})
+
+/** « Annuler » recouvre « Distribuer les cartes » : un double appui ne doit pas lancer la partie. */
+function close() {
+  // Avant la fermeture : l'événement « close » arrive trop tard pour arrêter le second appui.
+  ignoreTaps()
+  window.addEventListener('click', guard, true)
+  setTimeout(() => window.removeEventListener('click', guard, true), 500)
+  dialog.value?.close()
+}
 
 const clean = computed(() => cleanName(to.value))
 const taken = computed(() => isTaken(from.value, clean.value))
@@ -28,21 +42,22 @@ async function pick(name: string) {
 }
 
 function rename() {
-  if (ready.value && renamePlayer(from.value, clean.value)) dialog.value?.close()
+  if (ready.value && renamePlayer(from.value, clean.value)) close()
 }
 </script>
 
 <template>
-  <dialog ref="dialog" class="dock" aria-labelledby="rename-title" @click.self="dialog?.close()" @close="emit('close')">
+  <dialog ref="dialog" class="dock" aria-labelledby="rename-title" @click.capture="guard" @click.self="close" @close="emit('close')">
     <form @submit.prevent="rename">
       <h2 id="rename-title">Renommer un joueur</h2>
       <div class="chips" role="group" aria-label="Joueurs connus">
         <button v-for="name in known" :key="name" type="button" :aria-pressed="keyOf(name) === keyOf(from)" @click="pick(name)">{{ name }}</button>
       </div>
       <input v-if="from" ref="input" v-model="to" type="text" :maxlength="MAX_NAME" autocomplete="off" autocapitalize="words" enterkeyhint="done" :aria-label="`Nouveau prénom de ${from}`" />
+      <p class="sr" role="status">{{ taken ? label : '' }}</p>
       <p>Ses parties déjà jouées suivent, dans tous les jeux.</p>
       <button type="submit" class="btn primary" :disabled="!ready">{{ label }}</button>
-      <button type="button" class="btn quiet" @click="dialog?.close()">Annuler</button>
+      <button type="button" class="btn quiet" @click="close">Annuler</button>
     </form>
   </dialog>
 </template>
@@ -96,6 +111,13 @@ input {
 p {
   font-size: 14px;
   color: var(--soft);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .btn.quiet {
   margin-top: -6px;
