@@ -1,4 +1,4 @@
-import { MAX_CARDS, MAX_PLAYERS, MIN_PLAYERS } from '../domain/rules'
+import { cardsPerRound, MAX_CARDS, MAX_PLAYERS, MIN_PLAYERS } from '../domain/rules'
 import type { Game, GameSettings, Player, Round } from '../domain/types'
 
 export const STORAGE_KEY = 'skull-king-score:v1'
@@ -69,6 +69,18 @@ function isGame(value: unknown): value is Game {
   )
 }
 
+/** Complète une partie enregistrée par une version précédente de l'app. */
+function upgradeGame(game: Game): Game {
+  const plan = Array.isArray(game.plan) && game.plan.length >= game.rounds.length && game.plan.every((cards) => isCount(cards, MAX_CARDS))
+  return {
+    ...game,
+    rounds: game.rounds.map((round) => ({ ...round, endedAt: isDate(round.endedAt) ? round.endedAt : null })),
+    plan: plan ? game.plan : cardsPerRound(game.settings, game.players.length),
+    dealer: isCount(game.dealer, game.players.length - 1) ? game.dealer : 0,
+    editing: game.phase !== 'score' && isCount(game.editing, game.rounds.length - 1) ? game.editing : null,
+  }
+}
+
 function cleanSettings(saved: Partial<GameSettings> | undefined, defaults: GameSettings): GameSettings {
   const settings = { ...defaults, ...saved }
   const { fromCards, toCards } = settings
@@ -82,8 +94,8 @@ export function parseState(raw: string | null): AppState {
   if (!raw) return state
   try {
     const saved = JSON.parse(raw) as Partial<AppState>
-    const current = isGame(saved.current) ? saved.current : null
-    const history = Array.isArray(saved.history) ? saved.history.filter(isGame) : []
+    const current = isGame(saved.current) ? upgradeGame(saved.current) : null
+    const history = Array.isArray(saved.history) ? saved.history.filter(isGame).map(upgradeGame) : []
     return {
       current,
       history,

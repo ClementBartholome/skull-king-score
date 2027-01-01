@@ -71,9 +71,9 @@ export function isRoundValid(round: Round): boolean {
   return hasGhost(round.entries.length) ? gap >= 0 : gap === 0
 }
 
-/** Manches terminées : toutes, sauf celle qui est encore en cours de saisie. */
+/** Manches terminées : toutes, sauf celle qui est encore en cours de saisie. On ne corrige qu'une manche terminée. */
 export const completedRounds = (game: Game): Round[] =>
-  game.phase === 'score' ? game.rounds : game.rounds.slice(0, -1)
+  game.phase === 'score' || game.editing !== null ? game.rounds : game.rounds.slice(0, -1)
 
 export function totals(game: Game): number[] {
   const sums = game.players.map(() => 0)

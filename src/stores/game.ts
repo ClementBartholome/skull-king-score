@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { createRound, setBid } from '../domain/round'
+import { activeIndex, createRound, setBid, shortenPlan } from '../domain/round'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
@@ -35,19 +35,21 @@ function initialSelection(game: Game | null): number {
   return Math.max(0, game?.rounds.at(-1)?.entries.findIndex((entry) => entry.bid === null) ?? 0)
 }
 
-const schedule = computed(() => (state.current ? cardsPerRound(state.current.settings, state.current.players.length) : []))
-
 function requireGame(): Game {
   if (!state.current) throw new Error('Aucune partie en cours')
   return state.current
 }
 
-const currentRound = (game: Game): Round => game.rounds[game.rounds.length - 1]!
+const currentRound = (game: Game): Round => game.rounds[activeIndex(game)]!
+
+type Snapshot = Pick<Game, 'rounds' | 'phase' | 'plan' | 'dealer' | 'editing'> & { selected: number }
 
 /** Modifie la partie en gardant de quoi annuler. */
 function act(change: (game: Game, round: Round) => void): void {
   const game = requireGame()
-  past.value.push(JSON.stringify({ rounds: game.rounds, phase: game.phase, selected: selected.value }))
+  const { rounds, phase, plan, dealer, editing } = game
+  const snapshot: Snapshot = { rounds, phase, plan, dealer, editing, selected: selected.value }
+  past.value.push(JSON.stringify(snapshot))
   if (past.value.length > MAX_UNDO) past.value.shift()
   change(game, currentRound(game))
 }
@@ -60,7 +62,7 @@ function setBonusOnMiss(value: boolean): void {
 function undo(): void {
   const snapshot = past.value.pop()
   if (!snapshot) return
-  const { selected: index, ...saved } = JSON.parse(snapshot) as Pick<Game, 'rounds' | 'phase'> & { selected: number }
+  const { selected: index, ...saved } = JSON.parse(snapshot) as Snapshot
   Object.assign(requireGame(), saved)
   selected.value = index
 }
@@ -91,13 +93,17 @@ function start(players: Player[], settings: GameSettings): void {
   state.lastTable = players.map((p) => p.name)
   past.value = []
   selected.value = 0
+  const plan = cardsPerRound(settings, players.length)
   state.current = {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     startedAt: new Date().toISOString(),
     finishedAt: null,
     players: players.map((p) => ({ ...p })),
     settings: { ...settings },
-    rounds: [createRound(cardsPerRound(settings, players.length)[0]!, players.length)],
+    rounds: [createRound(plan[0]!, players.length)],
+    plan,
+    dealer: 0,
+    editing: null,
     phase: 'bids',
   }
 }
@@ -122,11 +128,32 @@ function bid(value: number): void {
 }
 
 function validateRound(): void {
-  if (isRoundValid(currentRound(requireGame()))) goTo('score')
+  if (!isRoundValid(currentRound(requireGame()))) return
+  act((game, round) => {
+    // Dater une manche corrigée fausserait le rythme de la partie.
+    if (game.editing === null) round.endedAt ??= new Date().toISOString()
+    game.editing = null
+    game.phase = 'score'
+  })
+  selected.value = 0
 }
 
+/** Rouvre une manche terminée, sans toucher aux suivantes. */
+function correctRound(index: number): void {
+  act((game) => {
+    game.editing = index
+    game.phase = 'play'
+  })
+  selected.value = NOBODY
+}
+
+const passDealer = (): void => act((game) => (game.dealer = (game.dealer + 1) % game.players.length))
+
+const shorten = (): void => act((game) => (game.plan = shortenPlan(game.plan, game.rounds.length)))
+
 function nextRound(): void {
-  const cards = schedule.value[requireGame().rounds.length]
+  const { plan, rounds } = requireGame()
+  const cards = plan[rounds.length]
   if (cards === undefined) return
   act((game) => {
     game.rounds.push(createRound(cards, game.players.length))
@@ -148,16 +175,19 @@ function finish(): string {
 }
 
 /** Reprend une copie d'une partie terminée : l'original reste dans l'historique tant que la correction n'est pas validée. */
-function resume(id: string): void {
+function resume(id: string, round: number): void {
   const game = state.history.find((g) => g.id === id)
   if (!game || state.current) return
   past.value = []
   selected.value = NOBODY
-  state.current = { ...(JSON.parse(JSON.stringify(game)) as Game), finishedAt: null, phase: 'play' }
+  state.current = { ...(JSON.parse(JSON.stringify(game)) as Game), finishedAt: null, phase: 'play', editing: round }
 }
 
+/** La partie ouverte vient-elle de l'historique, sans nouvelle manche ? Dès qu'on la poursuit, c'est une partie comme une autre. */
+const isCorrection = computed(() => state.history.some((g) => g.id === state.current?.id && g.rounds.length === state.current.rounds.length))
+
 /** Vrai si remplacer la partie en cours ferait perdre des manches. */
-const wouldLoseGame = computed(() => !!state.current && !state.history.some((g) => g.id === state.current!.id))
+const wouldLoseGame = computed(() => !!state.current && !isCorrection.value)
 
 function remove(id: string): void {
   state.history = state.history.filter((g) => g.id !== id)
@@ -167,6 +197,8 @@ const canUndo = computed(() => past.value.length > 0)
 
 export function useGameStore() {
   return {
-    state, schedule, selected, saveFailed, canUndo, wouldLoseGame, act, undo, setBonusOnMiss, addToCrew, removeFromCrew, suggestedPlayers, start, goTo, bid, validateRound, nextRound, finish, resume, remove,
+    state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection,
+    addToCrew, removeFromCrew, suggestedPlayers, start, finish, resume, remove,
+    act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, shorten, setBonusOnMiss,
   }
 }

@@ -5,13 +5,13 @@ import { standings } from '../domain/scoring'
 import { points } from '../format'
 import { useGameStore } from '../stores/game'
 
-const { state, schedule } = useGameStore()
+const { state } = useGameStore()
 
 const progress = computed(() => {
   const game = state.current
   if (!game) return ''
   const [leader, second] = standings(game)
-  const where = `Manche ${game.rounds.length} sur ${schedule.value.length}`
+  const where = `Manche ${game.rounds.length} sur ${game.plan.length}`
   if (!leader || (game.rounds.length === 1 && game.phase !== 'score')) return where
   return second?.rank === 1
     ? `${where}, égalité à ${points(leader.total)} pts`

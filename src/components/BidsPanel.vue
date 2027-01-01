@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import { dealerIndex } from '../domain/round'
 import { totals } from '../domain/scoring'
 import type { Game, Round } from '../domain/types'
 import { plural, points } from '../format'
@@ -12,11 +13,17 @@ const store = useGameStore()
 const { selected } = store
 useSelectedRow(useTemplateRef('list'), selected)
 const sums = computed(() => totals(props.game))
+const dealer = computed(() => dealerIndex(props.game))
+const starter = computed(() => (dealer.value + 1) % props.game.players.length)
 const missing = computed(() => props.round.entries.filter((e) => e.bid === null).length)
 const announced = computed(() => props.round.entries.reduce((sum, e) => sum + (e.bid ?? 0), 0))
 </script>
 
 <template>
+  <div v-if="game.editing === null" class="status">
+    <p><strong>{{ game.players[dealer]!.name }}</strong> distribue, <strong>{{ game.players[starter]!.name }}</strong> commence</p>
+    <button type="button" aria-label="Passer la donne au joueur suivant" @click="store.passDealer()">Changer</button>
+  </div>
   <div ref="list" class="scroll list">
     <button v-for="(player, i) in game.players" :key="i" type="button" class="row paper" :aria-pressed="selected === i" @click="selected = i">
       <span class="swatch" :style="{ background: player.color }" />

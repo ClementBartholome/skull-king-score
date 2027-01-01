@@ -5,9 +5,10 @@ import ArtImage from '../components/ArtImage.vue'
 import type { ArtName } from '../components/art'
 import NumberStepper from '../components/NumberStepper.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
+import { estimateMinutes } from '../domain/pace'
 import { cardsPerRound, MAX_CARDS, MAX_PLAYERS, MIN_PLAYERS } from '../domain/rules'
 import type { GameSettings, Player } from '../domain/types'
-import { plural } from '../format'
+import { aboutMinutes, plural } from '../format'
 import { useGameStore } from '../stores/game'
 
 const store = useGameStore()
@@ -23,6 +24,7 @@ const benched = computed(() => store.state.crew.filter((p) => !selected.value.so
 const full = computed(() => selected.value.length >= MAX_PLAYERS)
 const enough = computed(() => selected.value.length >= MIN_PLAYERS)
 const rounds = computed(() => cardsPerRound(settings, Math.max(MIN_PLAYERS, selected.value.length)))
+const minutes = computed(() => (enough.value ? estimateMinutes(rounds.value, selected.value.length, store.state.history.slice(0, 5)) : null))
 const capped = computed(() => enough.value && Math.max(...rounds.value) < settings.toCards)
 
 const extras: { key: 'advancedCards' | 'piratePowers' | 'extension'; title: string; detail: string; art: ArtName }[] = [
@@ -92,7 +94,7 @@ function deal() {
       </section>
 
       <section>
-        <h2 class="split">Cartes par manche <span>{{ plural(rounds.length, 'manche') }}</span></h2>
+        <h2 class="split">Cartes par manche <span>{{ plural(rounds.length, 'manche') }}{{ minutes === null ? '' : `, ≈ ${aboutMinutes(minutes)}` }}</span></h2>
         <div class="range">
           <span>De</span><NumberStepper v-model="settings.fromCards" label="Première manche" :min="1" :max="settings.toCards" />
           <span>à</span><NumberStepper v-model="settings.toCards" label="Dernière manche" :min="settings.fromCards" :max="MAX_CARDS" />

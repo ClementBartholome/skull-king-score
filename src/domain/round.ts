@@ -1,6 +1,6 @@
 import { BONUS_RULES, MAX_LOOT } from './rules'
 import { effectiveTricks } from './scoring'
-import type { BonusKey, GameSettings, PlayerRound, Round } from './types'
+import type { BonusKey, Game, GameSettings, PlayerRound, Round } from './types'
 
 const emptyEntry = (): PlayerRound => ({ bid: null, tricks: null, harry: 0, wager: 0, bonuses: {} })
 
@@ -9,7 +9,19 @@ export const createRound = (cards: number, playerCount: number): Round => ({
   entries: Array.from({ length: playerCount }, emptyEntry),
   loot: [],
   destroyed: 0,
+  endedAt: null,
 })
+
+/** La manche que l'on saisit : celle que l'on corrige, sinon la dernière. */
+export const activeIndex = (game: Game): number => game.editing ?? game.rounds.length - 1
+
+export const dealerIndex = (game: Game): number => (game.dealer + game.rounds.length - 1) % game.players.length
+
+/** Garde une manche à venir sur deux, en conservant la dernière, la plus riche en points. */
+export function shortenPlan(plan: number[], played: number): number[] {
+  const left = plan.slice(played)
+  return [...plan.slice(0, played), ...left.filter((_, i) => (left.length - 1 - i) % 2 === 0)]
+}
 
 /** Combien de fois ce joueur peut encore cumuler ce bonus, vu ce que les autres ont déjà pris. */
 export function bonusCap(round: Round, index: number, key: BonusKey, settings: GameSettings): number {

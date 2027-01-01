@@ -1,23 +1,43 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { estimateEnd } from '../domain/pace'
 import { scoreRound, standings } from '../domain/scoring'
 import type { Game } from '../domain/types'
-import { plural, points, signed } from '../format'
+import { aboutTime, plural, points, signed } from '../format'
 import { useGameStore } from '../stores/game'
 import ArtImage from './ArtImage.vue'
+import ScoreSheet from './ScoreSheet.vue'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ finish: [] }>()
 const store = useGameStore()
+const { isCorrection } = store
 const stopping = ref(false)
+const sheet = ref(false)
+
+/** Un double appui ne doit pas raccourcir la partie deux fois. */
+const DOUBLE_TAP_MS = 400
+let shortenedAt = -DOUBLE_TAP_MS
+function shorten() {
+  if (performance.now() - shortenedAt < DOUBLE_TAP_MS) return
+  shortenedAt = performance.now()
+  store.shorten()
+}
 
 const ranking = computed(() => standings(props.game))
 const last = computed(() => scoreRound(props.game.rounds.at(-1)!, props.game.settings))
-const nextCards = computed(() => store.schedule.value[props.game.rounds.length])
+const left = computed(() => props.game.plan.length - props.game.rounds.length)
+const nextCards = computed(() => props.game.plan[props.game.rounds.length])
+const end = computed(() => estimateEnd(props.game, store.state.history))
 </script>
 
 <template>
-  <div class="scroll list">
+  <div v-if="left > 0 && !isCorrection" class="status">
+    <p role="status">Encore {{ plural(left, 'manche') }}{{ end ? `, fin vers ${aboutTime(end)}` : '' }}</p>
+    <button v-if="left > 1" type="button" aria-label="Raccourcir : jouer une manche sur deux" @click="shorten">Raccourcir</button>
+  </div>
+  <div v-if="sheet" class="scroll list"><ScoreSheet :game="game" @correct="store.correctRound" /></div>
+  <div v-else class="scroll list">
     <div v-for="{ index, rank, total } in ranking" :key="index" class="row paper" :class="{ leader: rank === 1 }">
       <span class="rank display">{{ rank }}</span>
       <span class="swatch" :style="{ background: game.players[index]!.color }" />
@@ -30,21 +50,33 @@ const nextCards = computed(() => store.schedule.value[props.game.rounds.length])
     </div>
   </div>
   <div class="dock">
-    <button v-if="nextCards" type="button" class="btn primary" @click="store.nextRound()">Manche {{ game.rounds.length + 1 }}, {{ plural(nextCards, 'carte') }}</button>
+    <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
+    <button v-else-if="nextCards" type="button" class="btn primary" @click="store.nextRound()">Manche {{ game.rounds.length + 1 }}, {{ plural(nextCards, 'carte') }}</button>
     <button v-else type="button" class="btn primary" @click="$emit('finish')">Couronner le capitaine</button>
     <!-- La confirmation change de côté, pour qu'un double appui n'arrête pas la partie. -->
     <div v-if="stopping" class="two">
       <button type="button" class="btn quiet" @click="$emit('finish')">Oui, arrêter ici</button>
       <button type="button" class="btn quiet" @click="stopping = false">Non, continuer</button>
     </div>
-    <div v-else class="two">
-      <button type="button" class="btn quiet" @click="store.goTo('play')">Corriger la manche</button>
-      <button v-if="nextCards" type="button" class="btn quiet" @click="stopping = true">Arrêter la partie ici</button>
+    <div v-else class="actions">
+      <button type="button" class="btn quiet" @click="store.correctRound(game.rounds.length - 1)">Corriger</button>
+      <button type="button" class="btn quiet" :aria-pressed="sheet" @click="sheet = !sheet">{{ sheet ? 'Classement' : 'Feuille de score' }}</button>
+      <button v-if="nextCards && isCorrection" type="button" class="btn quiet" @click="store.nextRound()">Continuer</button>
+      <button v-else-if="nextCards" type="button" class="btn quiet" @click="stopping = true">Arrêter ici</button>
     </div>
   </div>
 </template>
 
 <style scoped>
+.actions {
+  display: flex;
+  justify-content: space-between;
+}
+.actions .btn {
+  width: auto;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
 .list {
   padding: 8px 16px;
   display: flex;

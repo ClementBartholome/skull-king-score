@@ -53,6 +53,8 @@ export interface Round {
   loot: [number, number][]
   /** Plis détruits par un léviathan, que personne ne remporte. */
   destroyed: number
+  /** Heure de validation, pour estimer la fin de la partie. */
+  endedAt: string | null
 }
 
 export type Phase = 'bids' | 'play' | 'score'
@@ -65,5 +67,11 @@ export interface Game {
   settings: GameSettings
   /** Les scores ne sont jamais stockés : ils se recalculent à partir des manches. */
   rounds: Round[]
+  /** Cartes distribuées à chaque manche, de la première à la dernière prévue. */
+  plan: number[]
+  /** Index du joueur qui distribue la première manche ; le rôle passe ensuite au suivant. */
+  dealer: number
+  /** Index de la manche terminée que l'on corrige, `null` en temps normal. */
+  editing: number | null
   phase: Phase
 }

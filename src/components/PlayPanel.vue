@@ -128,10 +128,10 @@ function destroy() {
 <template>
   <div class="status">
     <p role="status" :class="{ alert: !valid }">{{ status }}</p>
-    <button type="button" class="edit" aria-label="Modifier les paris" @click="store.goTo('bids')">
+    <button type="button" aria-label="Modifier les paris" @click="store.goTo('bids')">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4" /></svg>Paris
     </button>
-    <button v-if="destroyable" type="button" :aria-pressed="round.destroyed > 0" :aria-label="round.destroyed ? `Plis détruits : ${round.destroyed}` : undefined" @click="destroy">
+    <button v-if="destroyable" type="button" class="destroy" :aria-pressed="round.destroyed > 0" :aria-label="round.destroyed ? `Plis détruits : ${round.destroyed}` : undefined" @click="destroy">
       <ArtImage name="leviathan" :size="30" />{{ round.destroyed ? plural(round.destroyed, 'détruit') : 'Pli détruit' }}
     </button>
   </div>
@@ -204,40 +204,8 @@ function destroy() {
 </template>
 
 <style scoped>
-.status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  margin-bottom: 8px;
-}
-.status p {
-  flex: 1;
-  font-size: 15px;
-  font-weight: 600;
-}
-.status .alert {
-  color: var(--gold);
-}
-.status button {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 14px 0 8px;
-  border-radius: 22px;
-  background: var(--felt-deep);
-  font-size: 14px;
-  font-weight: 600;
-}
-.status .edit {
-  padding: 0 14px 0 12px;
-}
-.status button[aria-pressed='true'] {
-  background: var(--gold);
-  color: var(--ink);
+.status .destroy {
+  padding-left: 8px;
 }
 .list {
   padding: 3px 16px 8px;

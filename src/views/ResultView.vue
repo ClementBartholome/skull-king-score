@@ -3,9 +3,11 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ArtImage from '../components/ArtImage.vue'
 import type { ArtName } from '../components/art'
+import ScoreSheet from '../components/ScoreSheet.vue'
 import { standings } from '../domain/scoring'
 import { gameFeats, type Feat } from '../domain/stats'
 import { longDate, plural, points } from '../format'
+import { resultText, share } from '../share'
 import { useGameStore } from '../stores/game'
 
 const props = defineProps<{ id: string }>()
@@ -30,8 +32,15 @@ const FEATS: Record<Feat['kind'], { art: ArtName; text: (feat: Feat, rounds: num
   round: { art: '14noir', text: (f) => `a marqué ${points(f.value)} points en une manche.` },
 }
 
-function correct() {
-  store.resume(props.id)
+const SHARE_LABELS = { idle: 'Partager', shared: 'Partager', copied: 'Copié', failed: 'Échec' }
+const shareState = ref<keyof typeof SHARE_LABELS>('idle')
+
+async function shareResult() {
+  if (game.value) shareState.value = await share(resultText(game.value))
+}
+
+function correct(round: number) {
+  store.resume(props.id, round)
   router.replace({ name: 'game' })
 }
 
@@ -60,18 +69,23 @@ function remove() {
         <h2>Faits d'armes</h2>
         <p v-for="feat in feats" :key="feat.kind"><ArtImage :name="FEATS[feat.kind].art" :size="38" /><span><strong>{{ feat.name }}</strong> {{ FEATS[feat.kind].text(feat, game.rounds.length) }}</span></p>
       </section>
+      <section class="rounds">
+        <h2>Feuille de score</h2>
+        <p>{{ store.state.current ? 'Terminez la partie en cours avant de corriger celle-ci.' : 'Touchez une manche pour la corriger.' }}</p>
+        <ScoreSheet :game="game" :locked="!!store.state.current" @correct="correct" />
+      </section>
       <!-- La confirmation change de côté, pour qu'un double appui ne supprime rien. -->
       <div v-if="confirmDelete" class="two manage">
         <button type="button" class="btn quiet" @click="remove">Oui, la supprimer</button>
         <button type="button" class="btn quiet" @click="confirmDelete = false">Non, la garder</button>
       </div>
       <div v-else class="two manage">
-        <button type="button" class="btn quiet" :disabled="!!store.state.current" @click="correct">Corriger la dernière manche</button>
-        <button type="button" class="btn quiet" @click="confirmDelete = true">Supprimer la partie</button>
+        <button type="button" class="btn quiet delete" @click="confirmDelete = true">Supprimer la partie</button>
       </div>
     </div>
-    <nav class="dock two">
+    <nav class="dock three">
       <RouterLink class="btn primary" :to="{ name: 'new' }">Revanche</RouterLink>
+      <button type="button" class="btn" aria-live="polite" @click="shareResult">{{ SHARE_LABELS[shareState] }}</button>
       <RouterLink class="btn" :to="{ name: 'home' }">Terminer</RouterLink>
     </nav>
   </main>
@@ -82,6 +96,22 @@ function remove() {
 </template>
 
 <style scoped>
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.three .btn {
+  padding: 6px;
+}
+.rounds {
+  padding: 24px 16px 0;
+}
+.rounds p {
+  padding: 2px 0 10px;
+  font-size: 15px;
+  color: var(--soft);
+}
 h1 {
   padding: 24px 20px 0;
   font-size: 34px;
@@ -225,6 +255,9 @@ ul {
 }
 .manage {
   padding: 20px 12px;
+}
+.delete {
+  grid-column: 2;
 }
 .missing {
   justify-content: center;

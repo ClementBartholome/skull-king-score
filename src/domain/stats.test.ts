@@ -13,6 +13,9 @@ function game(names: string[], bids: number[], tricks: number[]): Game {
     players: names.map((name) => ({ name, color: '#000' })),
     settings: { scoring: 'skull-king', bonusOnMiss: false, fromCards: 3, toCards: 3, advancedCards: true, piratePowers: true, extension: true },
     rounds: [round],
+    plan: [],
+    dealer: 0,
+    editing: null,
     phase: 'score',
   }
 }
