@@ -1,10 +1,9 @@
-import { columnsOf, countOf, objectiveById, objectiveStatus } from './objectives'
+import { areObjectivesValid, CARDS_PER_COLOR, columnsOf, countOf, objectiveById, objectiveStatus } from './objectives'
 import { COLORS, type ObjectiveId, type PlayerRound, type Round } from './types'
 
 export const ROUND_COUNT = 3
 export const MIN_PLAYERS = 3
 export const MAX_PLAYERS = 6
-const CARDS_PER_COLOR = 12
 
 /** Cartes que chaque joueur a devant lui à la fin de la manche : 7, 8 puis 9. */
 export const handSize = (roundIndex: number): number => 7 + roundIndex
@@ -41,10 +40,11 @@ export const scoreRound = (round: Round): ScoreDetail[] => round.entries.map((_,
 export const isEntryComplete = (entry: PlayerRound, roundIndex: number): boolean =>
   entry.announced !== null || entry.cards.length === handSize(roundIndex)
 
-/** Une manche est valable si chacun est compté, sans dépasser les 12 cartes de chaque couleur. */
+/** Une manche est valable si ses objectifs peuvent être en jeu ensemble et si chacun est compté, sans dépasser les 12 cartes de chaque couleur. */
 export function isRoundValid(round: Round, roundIndex: number): boolean {
   return (
     new Set(round.order).size === 5 &&
+    areObjectivesValid(round.objectives) &&
     round.entries.every((entry) => isEntryComplete(entry, roundIndex)) &&
     COLORS.every((color) => round.entries.reduce((sum, e) => sum + (e.announced === null ? countOf(e, color) : 0), 0) <= CARDS_PER_COLOR)
   )

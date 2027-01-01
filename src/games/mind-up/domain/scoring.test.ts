@@ -77,9 +77,33 @@ describe('objectifs', () => {
     expect(scorePlayer(r, 0)).toMatchObject({ objectives: 2, undecided: [] })
   })
 
-  it('le jeu compte 14 objectifs, deux par lettre', () => {
-    expect(OBJECTIVES).toHaveLength(14)
-    for (const letter of 'ABCDEFG') expect(OBJECTIVES.filter((o) => o.letter === letter)).toHaveLength(2)
+  it('ne demande rien à la table quand le résultat est déjà certain', () => {
+    expect(scorePlayer(round([hand('bbb'), announced(20)], ['pink-fewest']), 0)).toMatchObject({ objectives: -2, undecided: [] })
+    expect(scorePlayer(round([hand('rrrrrrr'), announced(20)], ['pink-most']), 0)).toMatchObject({ objectives: 2, undecided: [] })
+  })
+
+  it('ne juge pas les cartes d’un joueur qui n’a donné que son total', () => {
+    const r = round([hand('bbb'), announced(20)])
+    for (const { id } of OBJECTIVES) expect(objectiveStatus(r, id, 1)).toBe('unknown')
+  })
+
+  it('lettres et points des 14 cartes du livret', () => {
+    expect(OBJECTIVES.map(({ id, letter, points }) => [id, letter, points])).toEqual([
+      ['orange-1-or-3', 'A', 2],
+      ['orange-low-column', 'A', -2],
+      ['blue-2-or-4', 'B', 2],
+      ['blue-dominant', 'B', 2],
+      ['pink-fewest', 'C', -2],
+      ['pink-most', 'C', 2],
+      ['green-last', 'D', 2],
+      ['green-high-column', 'D', 2],
+      ['purple-over-orange', 'E', 2],
+      ['purple-most', 'E', -2],
+      ['five-colors', 'F', 2],
+      ['three-colors', 'F', 2],
+      ['exactly-3', 'G', -2],
+      ['exactly-4', 'G', 2],
+    ])
   })
 
   it('refuse deux objectifs de même lettre, et plus de cinq objectifs', () => {
@@ -95,6 +119,10 @@ describe('manches', () => {
   it('vérifie le nombre de cartes de chacun', () => {
     expect(isRoundValid(round([CHRISTINE, announced(12)]), 0)).toBe(true)
     expect(isRoundValid(round([CHRISTINE, hand('ooo')]), 0)).toBe(false)
+  })
+
+  it('refuse deux objectifs de même lettre', () => {
+    expect(isRoundValid(round([CHRISTINE], ['pink-most', 'pink-fewest']), 0)).toBe(false)
   })
 
   it('refuse plus de 12 cartes de la même couleur', () => {
