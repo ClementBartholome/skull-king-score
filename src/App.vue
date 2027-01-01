@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useMindUpStore } from './games/mind-up/store'
 import { useGameStore } from './stores/game'
 
-const { saveFailed } = useGameStore()
+const skullKing = useGameStore()
+const mindUp = useMindUpStore()
+const saveFailed = computed(() => skullKing.saveFailed.value || mindUp.saveFailed.value)
 </script>
 
 <template>

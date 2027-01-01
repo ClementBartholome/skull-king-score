@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import ArtImage from '../components/ArtImage.vue'
 import type { ArtName } from '../components/art'
 import NumberStepper from '../components/NumberStepper.vue'
+import PlayerPicker from '../components/PlayerPicker.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { estimateMinutes } from '../domain/pace'
 import { cardsPerRound, MAX_CARDS, MAX_PLAYERS, MIN_PLAYERS } from '../domain/rules'
@@ -17,11 +18,8 @@ const router = useRouter()
 const settings = reactive<GameSettings>({ ...store.state.settings })
 // On repart de la dernière tablée : le plus souvent, ce sont les mêmes joueurs.
 const selected = ref<Player[]>(store.suggestedPlayers())
-const newName = ref('')
 const confirming = ref(false)
 
-const benched = computed(() => store.state.crew.filter((p) => !selected.value.some((s) => s.name === p.name)))
-const full = computed(() => selected.value.length >= MAX_PLAYERS)
 const enough = computed(() => selected.value.length >= MIN_PLAYERS)
 const rounds = computed(() => cardsPerRound(settings, Math.max(MIN_PLAYERS, selected.value.length)))
 const minutes = computed(() => (enough.value ? estimateMinutes(rounds.value, selected.value.length, store.state.history.slice(0, 5)) : null))
@@ -32,16 +30,6 @@ const extras: { key: 'advancedCards' | 'piratePowers' | 'extension'; title: stri
   { key: 'piratePowers', title: 'Pouvoirs des pirates', detail: 'Harry, Rascal et les autres', art: 'pirate' },
   { key: 'extension', title: 'Extension', detail: '7, 8, 0/14, 15 joker, Second, Raie, Casier…', art: 'second' },
 ]
-
-function seat(player: Player) {
-  if (!full.value && !selected.value.some((p) => p.name === player.name)) selected.value.push(player)
-}
-
-function addPlayer() {
-  const player = store.addToCrew(newName.value)
-  if (player) seat(player)
-  newName.value = ''
-}
 
 function deal() {
   if (store.wouldLoseGame.value && !confirming.value) {
@@ -65,21 +53,7 @@ function deal() {
 
       <section>
         <h2>L'équipage, dans l'ordre de la table</h2>
-        <div v-if="selected.length" class="chips">
-          <button v-for="(player, i) in selected" :key="player.name" type="button" class="chip paper" :aria-label="`Retirer ${player.name}`" @click="selected.splice(i, 1)">
-            <span class="swatch" :style="{ background: player.color }" />{{ player.name }}
-          </button>
-        </div>
-        <div v-if="benched.length && !full" class="chips">
-          <span v-for="player in benched" :key="player.name" class="chip bench">
-            <button type="button" :aria-label="`Ajouter ${player.name}`" @click="seat(player)">+ {{ player.name }}</button>
-            <button type="button" class="forget" :aria-label="`Oublier ${player.name}`" @click="store.removeFromCrew(player.name)">×</button>
-          </span>
-        </div>
-        <form v-if="!full" class="add" @submit.prevent="addPlayer">
-          <input id="new-player" v-model="newName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur à ajouter" />
-          <button type="submit" :disabled="!newName.trim()">Ajouter</button>
-        </form>
+        <PlayerPicker v-model="selected" :max="MAX_PLAYERS" />
       </section>
 
       <section>
@@ -141,69 +115,6 @@ section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.chip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  max-width: 100%;
-  padding: 0 14px 0 10px;
-  border-radius: 9px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.chip .swatch {
-  width: 10px;
-  height: 26px;
-}
-.bench {
-  background: var(--felt-light);
-  padding: 0;
-  gap: 0;
-}
-.bench button {
-  min-height: 46px;
-  padding: 0 4px 0 14px;
-  font-weight: 700;
-}
-.bench .forget {
-  width: 40px;
-  padding: 0;
-  font-size: 20px;
-  color: var(--soft);
-}
-.add {
-  display: flex;
-  gap: 8px;
-}
-.add input {
-  flex: 1;
-  height: 48px;
-  padding: 0 14px;
-  border: 2px dashed #9cc9be;
-  border-radius: 9px;
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-}
-.add input::placeholder {
-  color: var(--soft);
-}
-.add button {
-  padding: 0 18px;
-  border-radius: 9px;
-  background: var(--felt-light);
-  font-weight: 700;
-}
-.add button:disabled {
-  opacity: 0.6;
 }
 .split {
   display: flex;

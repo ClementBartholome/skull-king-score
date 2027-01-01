@@ -2,6 +2,7 @@ const files = import.meta.glob<string>('../assets/art/*.svg', { eager: true, que
 
 export type ArtName =
   | 'skullking' | 'pirate' | 'sirene' | 'second' | 'butin' | 'leviathan' | 'capitaine' | '14couleur' | '14noir' | '7' | '8'
+  | 'mentaliste' | 'mentaliste-roi' | 'boule' | 'fleche' | 'des' | 'sablier'
 
 export const artUrl = (name: ArtName): string => files[`../assets/art/${name}.svg`]!
 

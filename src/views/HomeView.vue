@@ -1,127 +1,244 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ArtImage from '../components/ArtImage.vue'
+import GameBox from '../components/GameBox.vue'
 import { standings } from '../domain/scoring'
-import { points } from '../format'
+import { matchStandings } from '../games/mind-up/domain/match'
+import { MAX_PLAYERS as MIND_UP_MAX, MIN_PLAYERS as MIND_UP_MIN, ROUND_COUNT } from '../games/mind-up/domain/scoring'
+import { useMindUpStore } from '../games/mind-up/store'
 import { useGameStore } from '../stores/game'
 
-const { state } = useGameStore()
+interface Played {
+  startedAt: string
+  finishedAt: string | null
+  players: { name: string }[]
+}
+interface Ranked {
+  index: number
+  rank: number
+}
 
-const progress = computed(() => {
-  const game = state.current
-  if (!game) return ''
-  const [leader, second] = standings(game)
-  const where = `Manche ${game.rounds.length} sur ${game.plan.length}`
-  if (!leader || (game.rounds.length === 1 && game.phase !== 'score')) return where
-  return second?.rank === 1
-    ? `${where}, égalité à ${points(leader.total)} pts`
-    : `${where}, ${game.players[leader.index]!.name} mène avec ${points(leader.total)} pts`
+const { state: skullKing } = useGameStore()
+const { state: mindUp } = useMindUpStore()
+
+/** « Léa mène » ou « Léa a gagné », sans départager les ex æquo. */
+function leader(game: Played, ranking: Ranked[], verb: string): string {
+  const [first, second] = ranking
+  return !first || second?.rank === 1 ? 'Égalité en tête' : `${game.players[first.index]!.name} ${verb}`
+}
+
+const skullKingTag = computed<[string, string]>(() => {
+  const { current, history } = skullKing
+  if (current) {
+    const started = current.rounds.length > 1 || current.phase === 'score'
+    return [`Manche ${current.rounds.length} sur ${current.plan.length}`, started ? leader(current, standings(current), 'mène') : 'À vos paris']
+  }
+  return ['Nouvelle partie', history[0] ? leader(history[0], standings(history[0]), 'a gagné') : 'Jamais joué']
+})
+const mindUpTag = computed<[string, string]>(() => {
+  const { current, history } = mindUp
+  if (current) {
+    const started = current.rounds.length > 1 || current.phase === 'ranking'
+    return [`Manche ${current.rounds.length} sur ${ROUND_COUNT}`, started ? leader(current, matchStandings(current), 'mène') : 'Tout commence']
+  }
+  return ['Nouvelle partie', history[0] ? leader(history[0], matchStandings(history[0]), 'a gagné') : 'Jamais joué']
+})
+
+const games = computed(() => [
+  { name: 'Skull King', current: skullKing.current, last: skullKing.history[0], play: 'game', create: 'new' },
+  { name: 'Mind Up', current: mindUp.current, last: mindUp.history[0], play: 'mind-up-match', create: 'mind-up-new' },
+])
+
+/** Le bouton du bas reprend la partie la plus récente, ou relance le dernier jeu joué. */
+const main = computed(() => {
+  const latest = (date: (game: (typeof games.value)[number]) => string | null | undefined) =>
+    games.value.filter((g) => date(g)).sort((a, b) => date(b)!.localeCompare(date(a)!))[0]
+  const playing = latest((g) => g.current?.startedAt)
+  if (playing) return { text: `Reprendre ${playing.name}`, to: playing.play }
+  const last = latest((g) => g.last?.finishedAt ?? g.last?.startedAt)
+  return last ? { text: `Rejouer à ${last.name}`, to: last.create } : null
+})
+
+/** La boîte d'une partie en cours la reprend : il faut un autre chemin pour en commencer une nouvelle. */
+const restarts = computed(() => {
+  const playing = games.value.filter((g) => g.current)
+  return playing.map(({ name, create }) => ({ text: playing.length > 1 ? `Nouveau ${name}` : `Nouvelle partie de ${name}`, to: create }))
 })
 </script>
 
 <template>
   <main class="screen">
-    <div class="scroll">
-      <h1>Skull King</h1>
-      <div class="fan" aria-hidden="true">
-        <div class="side left"><ArtImage name="pirate" :size="104" /></div>
-        <div class="side right"><ArtImage name="sirene" :size="104" /></div>
-        <div class="front"><ArtImage name="skullking" :size="142" /></div>
+    <div class="scroll room">
+      <h1>À quoi on joue ?</h1>
+      <div class="case">
+        <div class="shelf boxes">
+          <GameBox name="Skull King" art="skullking" game="skull-king" players="2 à 10 joueurs" :tag="skullKingTag" :playing="!!skullKing.current" :to="{ name: skullKing.current ? 'game' : 'new' }" />
+          <GameBox name="Mind Up" art="mentaliste" game="mind-up" :players="`${MIND_UP_MIN} à ${MIND_UP_MAX} joueurs`" :tag="mindUpTag" :playing="!!mindUp.current" :to="{ name: mindUp.current ? 'mind-up-match' : 'mind-up-new' }" />
+        </div>
+        <div class="plank" />
+        <div class="shelf things">
+          <RouterLink class="book" :to="{ name: 'log' }">
+            <span class="pages" /><span class="cover"><span class="title display">Carnet de&nbsp;bord</span></span><span class="ribbon" />
+          </RouterLink>
+          <div class="decor" aria-hidden="true"><ArtImage name="sablier" :size="72" /><ArtImage name="des" :size="84" /></div>
+        </div>
+        <div class="plank" />
       </div>
-      <section v-if="state.current" class="paper current">
-        <h2>Partie en cours</h2>
-        <p>{{ progress }}</p>
-        <RouterLink class="btn primary" :to="{ name: 'game' }">Reprendre</RouterLink>
-      </section>
-      <p v-else class="intro">Une personne note, tout le monde joue. Les points se comptent tout seuls.</p>
     </div>
-    <nav class="dock two">
-      <RouterLink class="btn" :class="{ primary: !state.current }" :to="{ name: 'new' }">Nouvelle partie</RouterLink>
-      <RouterLink class="btn" :to="{ name: 'log' }">Carnet de bord</RouterLink>
+    <nav v-if="main" class="dock">
+      <RouterLink class="btn primary" :to="{ name: main.to }">{{ main.text }}</RouterLink>
+      <div v-if="restarts.length" :class="{ two: restarts.length > 1 }">
+        <RouterLink v-for="link in restarts" :key="link.to" class="btn quiet" :to="{ name: link.to }">{{ link.text }}</RouterLink>
+      </div>
     </nav>
   </main>
 </template>
 
 <style scoped>
+.room {
+  display: flex;
+  flex-direction: column;
+}
 h1 {
-  padding: 26px 20px 0;
-  font-size: 44px;
+  flex: none;
+  padding: 22px 20px 14px;
+  font-size: clamp(32px, 9.6vw, 38px);
 }
-.fan {
+.case {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  margin: 0 6px;
+  border: solid #8a5330;
+  border-width: 14px 12px 0;
+  border-radius: 10px 10px 0 0;
+  background:
+    linear-gradient(#2a170d 12px, transparent 12px),
+    repeating-linear-gradient(90deg, transparent 0 86px, rgb(0 0 0 / 0.22) 86px 88px),
+    radial-gradient(ellipse 260px 300px at 50% 150px, #6b4229, #3d2416);
+}
+.shelf {
   position: relative;
-  width: 390px;
-  height: 318px;
-  left: 50%;
-  margin-left: -195px;
-  transform-origin: top center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
 }
-@media (max-width: 389px) {
-  .fan {
-    transform: scale(0.9);
-  }
+.boxes {
+  flex: 1 0 248px;
+  max-height: 340px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 100%;
 }
-@media (max-width: 345px) {
-  .fan {
-    transform: scale(0.8);
-  }
+.things {
+  flex: 1 0 168px;
 }
-.fan > div {
+.plank {
+  position: relative;
+  flex: none;
+  height: 24px;
+  border-top: 4px solid #cf9560;
+  background: #a8693c;
+  box-shadow: 0 10px 0 #2a170d;
+}
+.plank:last-child {
+  box-shadow: none;
+}
+.book {
+  position: relative;
+  flex: none;
+  width: min(182px, 56%);
+  height: 112px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pages {
   position: absolute;
-  border: 5px solid var(--card);
-  border-radius: 15px;
-  box-shadow: 0 7px 0 var(--felt-deep);
+  inset: 6px -6px 0 6px;
+  border-bottom: 2px solid #c9b894;
+  border-radius: 4px 8px 8px 4px;
+  background: #f1e8d6;
 }
-.side {
-  top: 54px;
-  width: 150px;
-  height: 216px;
-}
-.side img {
+.cover {
   position: absolute;
-  top: 14px;
-}
-.left {
-  left: 16px;
-  transform: rotate(-13deg);
-  background: var(--gold);
-}
-.left img {
-  left: 2px;
-}
-.right {
-  right: 16px;
-  transform: rotate(13deg);
-  background: #a9dccf;
-}
-.right img {
-  right: 2px;
-}
-.front {
-  left: 111px;
-  top: 24px;
-  width: 168px;
-  height: 256px;
-  background: var(--red);
+  inset: 0 0 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-left: 20px solid #1c4f68;
+  border-radius: 6px 10px 10px 6px;
+  background: #2b6f8f;
 }
-.current {
-  margin: 0 16px 20px;
-  padding: 18px;
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 2px solid var(--gold);
+  border-radius: 5px;
 }
-.current h2 {
-  font-size: 24px;
-}
-.current p {
-  padding: 6px 0 16px;
-  color: var(--muted);
-  font-weight: 600;
-}
-.intro {
-  padding: 8px 32px 24px;
-  font-size: 18px;
+.title {
+  position: relative;
+  width: 118px;
+  padding: 10px 6px;
+  border-radius: 5px;
+  background: var(--card);
+  font-size: 22px;
   text-align: center;
-  text-wrap: balance;
+}
+.ribbon {
+  position: absolute;
+  right: 24px;
+  bottom: -14px;
+  z-index: 1;
+  width: 14px;
+  height: 30px;
+  background: #d23a2a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.decor {
+  display: flex;
+  align-items: flex-end;
+}
+.decor img:last-child {
+  margin: 0 0 -9px -8px;
+}
+.dock {
+  position: relative;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.two .btn {
+  padding: 4px;
+}
+@media (min-height: 760px) {
+  .book {
+    height: 166px;
+  }
+  .things {
+    flex-basis: 226px;
+  }
+}
+@media (max-height: 700px) {
+  h1 {
+    padding: 14px 18px 10px;
+    font-size: 30px;
+  }
+  .things {
+    flex-basis: 158px;
+  }
+  .book {
+    height: 92px;
+  }
+  .title {
+    padding: 6px;
+    font-size: 20px;
+  }
+  .dock {
+    padding-top: 10px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+  .dock .btn.primary {
+    min-height: 48px;
+  }
 }
 </style>
