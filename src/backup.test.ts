@@ -46,7 +46,7 @@ describe('restauration', () => {
   })
   it('ne remplace jamais la partie en cours', () => {
     const here = game('a', 1, false)
-    expect(mergeGames({ current: here, history: [] }, { current: game('b', 2, false), history: [] })).toMatchObject({ current: { id: 'a' }, history: [], added: 0, resumed: false, waiting: 'other' })
+    expect(mergeGames({ current: here, history: [] }, { current: game('b', 2, false), history: [] })).toMatchObject({ current: { id: 'a' }, history: [], added: 0, resumed: false, waiting: { kind: 'other', rounds: 1 } })
   })
   it('reprend la partie en cours si la place est libre', () => {
     expect(mergeGames({ current: null, history: [] }, { current: game('b', 2, false), history: [] })).toMatchObject({ current: { id: 'b' }, added: 1 })
@@ -60,7 +60,19 @@ describe('restauration', () => {
   })
   it('signale la version terminée de la partie ouverte, sans la ranger à côté', () => {
     const merged = mergeGames({ current: game('a', 1, false), history: [] }, { current: null, history: [game('a', 1), game('b', 2)] })
-    expect(merged).toMatchObject({ current: { id: 'a' }, history: [{ id: 'b' }], added: 1, waiting: 'same' })
+    expect(merged).toMatchObject({ current: { id: 'a' }, history: [{ id: 'b' }], added: 1, waiting: { kind: 'same', rounds: 1 } })
+  })
+  it('signale une version plus avancée de la partie ouverte', () => {
+    const here = game('a', 1, false)
+    const further = { ...here, rounds: [...here.rounds, ...here.rounds] }
+    expect(mergeGames({ current: here, history: [] }, { current: further, history: [] })).toMatchObject({ current: here, added: 0, waiting: { kind: 'same', rounds: 2 } })
+  })
+  it('reprend une partie rouverte du carnet à la seconde restauration, une fois la place libre', () => {
+    const further = { ...game('a', 1, false), dealer: 1 }
+    const file = { current: further, history: [game('a', 1)] }
+    const first = mergeGames({ current: game('b', 2, false), history: [] }, file)
+    expect(first).toMatchObject({ history: [], added: 0, waiting: { kind: 'other' } })
+    expect(mergeGames({ current: null, history: [game('b', 2)] }, file)).toMatchObject({ current: further, added: 1, resumed: true })
   })
   it("ne signale rien si l'on restaure la partie déjà ouverte", () => {
     const here = game('a', 1, false)

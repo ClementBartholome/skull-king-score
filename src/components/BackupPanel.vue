@@ -46,8 +46,8 @@ async function restoreFrom(file: File): Promise<string> {
   const lines = added ? [`${plural(added, 'partie restaurée', 'parties restaurées')}.`] : []
   for (const { name, resumed, waiting } of restored) {
     if (resumed) lines.push(`La partie de ${name} en cours vous attend sur l'accueil.`)
-    if (waiting === 'other') lines.push(`La partie de ${name} en cours dans la sauvegarde n'a pas été reprise, car une autre est ouverte. Terminez celle-ci, puis restaurez à nouveau.`)
-    if (waiting === 'same') lines.push(`La sauvegarde contient la version terminée de votre partie de ${name} en cours. Pour la récupérer, supprimez la partie en cours, puis restaurez à nouveau.`)
+    if (waiting?.kind === 'other') lines.push(`La partie de ${name} en cours dans la sauvegarde n'a pas été reprise, car une autre est ouverte. Terminez celle-ci, puis restaurez à nouveau.`)
+    if (waiting?.kind === 'same') lines.push(`La sauvegarde contient aussi votre partie de ${name} en cours, avec ${plural(waiting.rounds, 'manche')}. Pour prendre cette version, supprimez la partie en cours, puis restaurez à nouveau.`)
   }
   if (backup.unreadable) lines.push(`${plural(backup.unreadable, 'partie illisible ignorée', 'parties illisibles ignorées')}.`)
   return lines.join(' ') || 'Aucune partie à ajouter.'

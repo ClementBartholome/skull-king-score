@@ -269,7 +269,7 @@ describe('restauration', () => {
     store.start(players, { ...state.settings, fromCards: 1, toCards: 2 })
     store.bid(1)
     const open = state.current!.id
-    expect(store.restore(backup).waiting).toBe('other')
+    expect(store.restore(backup).waiting?.kind).toBe('other')
     expect([state.current!.id, store.canUndo.value, state.settings.toCards, selected.value]).toEqual([open, true, 2, 1])
   })
 

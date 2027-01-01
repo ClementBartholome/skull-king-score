@@ -28,6 +28,7 @@ interface Saved {
   id: string
   startedAt: string
   finishedAt: string | null
+  rounds: unknown[]
 }
 interface Shelf<T extends Saved> {
   current: T | null
@@ -65,9 +66,9 @@ export interface Restored {
   resumed: boolean
   /**
    * Ce que la partie ouverte ici a empêché de reprendre : la partie en cours du fichier (`other`),
-   * ou la version terminée de la même partie (`same`).
+   * ou une version terminée ou plus avancée de la même partie (`same`).
    */
-  waiting: 'other' | 'same' | null
+  waiting: { kind: 'other' | 'same'; rounds: number } | null
 }
 
 /**
@@ -77,21 +78,23 @@ export interface Restored {
 export function mergeGames<T extends Saved>(here: Shelf<T>, saved: Shelf<T>): Shelf<T> & Restored {
   const logged = new Set(here.history.map(({ id }) => id))
   const open = here.current && !logged.has(here.current.id) ? here.current.id : null
-  const seen = new Set(logged)
-  // Ranger ici la version terminée de la partie ouverte la ferait écraser à la fin de celle-ci.
-  const missing = saved.history.filter(({ id }) => id !== open && !seen.has(id) && seen.add(id))
-  const dateOf = (game: T): string => game.finishedAt ?? game.startedAt
-  const history = missing.length ? [...here.history, ...missing].sort((a, b) => dateOf(b).localeCompare(dateOf(a))) : here.history
   // Une partie terminée depuis sur ce téléphone ne se rouvre pas. Une partie reprise du carnet peut être aussi dans l'historique du fichier.
   const ongoing = saved.current && !logged.has(saved.current.id) ? saved.current : null
+  const blocked = here.current && ongoing && ongoing.id !== here.current.id ? ongoing : null
+  const seen = new Set(logged)
+  // Ranger ici la version terminée de la partie ouverte la ferait écraser à la fin de celle-ci.
+  // Et ranger seul l'original d'une partie bloquée empêcherait de la reprendre à la restauration suivante.
+  const missing = saved.history.filter(({ id }) => id !== open && id !== blocked?.id && !seen.has(id) && seen.add(id))
+  const dateOf = (game: T): string => game.finishedAt ?? game.startedAt
+  const history = missing.length ? [...here.history, ...missing].sort((a, b) => dateOf(b).localeCompare(dateOf(a))) : here.history
   const resumed = !here.current && !!ongoing
-  const finishedThere = saved.history.some(({ id }) => id === open)
-  const blocked = !!here.current && !!ongoing && ongoing.id !== here.current.id
+  const further = ongoing && ongoing.id === open && ongoing.rounds.length > here.current!.rounds.length ? ongoing : null
+  const same = further ?? saved.history.find(({ id }) => id === open)
   return {
     current: here.current ?? ongoing,
     history,
     added: missing.length + Number(resumed && !seen.has(ongoing!.id)),
     resumed,
-    waiting: finishedThere ? 'same' : blocked ? 'other' : null,
+    waiting: same ? { kind: 'same', rounds: same.rounds.length } : blocked ? { kind: 'other', rounds: blocked.rounds.length } : null,
   }
 }
