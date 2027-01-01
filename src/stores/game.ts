@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { mergeGames, type Restored } from '../backup'
 import { activeIndex, createRound, joinTable, setBid } from '../domain/round'
-import { keyOf } from '../domain/stats'
+import { cleanName, keyOf, renameIn, renameInSnapshots } from '../domain/stats'
 import { cardsPerRound, MAX_PLAYERS } from '../domain/rules'
 import { completedRounds, isRoundValid } from '../domain/scoring'
 import type { Game, GameSettings, Phase, Player, Round } from '../domain/types'
@@ -74,7 +74,7 @@ function undo(): void {
 
 /** Garde la couleur souhaitée si personne ne l'a déjà. */
 function addToCrew(name: string, wanted?: string): Player | null {
-  const clean = name.trim().replace(/\s+/g, ' ').slice(0, 20)
+  const clean = cleanName(name)
   if (!clean) return null
   const known = state.crew.find((p) => p.name.toLocaleLowerCase('fr') === clean.toLocaleLowerCase('fr'))
   if (known) return known
@@ -87,6 +87,13 @@ function addToCrew(name: string, wanted?: string): Player | null {
 
 function removeFromCrew(name: string): void {
   state.crew = state.crew.filter((p) => p.name !== name)
+}
+
+/** À appeler par `renamePlayer` (src/players.ts), qui renomme dans tous les jeux à la fois. */
+function rename(from: string, to: string): void {
+  renameIn([state.current, ...state.history, { players: state.crew }], from, to)
+  state.lastTable = state.lastTable.map((name) => (keyOf(name) === keyOf(from) ? to : name))
+  past.value = renameInSnapshots(past.value, from, to)
 }
 
 /** Joueurs à proposer pour une nouvelle partie : la dernière tablée, sinon tous les joueurs connus. */
@@ -255,7 +262,7 @@ const canUndo = computed(() => past.value.length > 0)
 export function useGameStore() {
   return {
     state, selected, saveFailed, canUndo, wouldLoseGame, isCorrection, isLogged, isUntouched, canStop,
-    addToCrew, removeFromCrew, suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
+    addToCrew, removeFromCrew, rename, suggestedPlayers, start, finish, stop, discard, resume, remove, restore,
     act, undo, goTo, bid, validateRound, correctRound, nextRound, passDealer, join, setBonusOnMiss,
   }
 }

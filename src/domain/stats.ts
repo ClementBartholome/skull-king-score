@@ -11,7 +11,26 @@ export interface PlayerStats {
   best: number
 }
 
+export const MAX_NAME = 20
+export const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME).trim()
 export const keyOf = (name: string): string => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')
+
+interface Renamable {
+  players: { name: string }[]
+}
+
+/** Change un prénom dans des parties. Les scores suivent l'ordre des joueurs, pas leur prénom : rien d'autre ne bouge. */
+export function renameIn(games: readonly (Renamable | null)[], from: string, to: string): void {
+  for (const game of games) for (const player of game?.players ?? []) if (keyOf(player.name) === keyOf(from)) player.name = to
+}
+
+/** Change un prénom dans les instantanés d'« Annuler », sinon annuler un geste ramènerait l'ancien. */
+export const renameInSnapshots = (snapshots: readonly string[], from: string, to: string): string[] =>
+  snapshots.map((text) => {
+    const snapshot = JSON.parse(text) as Renamable
+    renameIn([snapshot], from, to)
+    return JSON.stringify(snapshot)
+  })
 
 const successRate = ({ bids, bidsMade }: PlayerStats): number => (bids ? bidsMade / bids : 0)
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import PlayerCard from './PlayerCard.vue'
+import RenamePanel from './RenamePanel.vue'
 import type { Player } from '../domain/types'
 import { useGameStore } from '../stores/game'
 
@@ -9,6 +10,7 @@ const props = defineProps<{ max: number }>()
 const selected = defineModel<Player[]>({ required: true })
 const { state, addToCrew, removeFromCrew } = useGameStore()
 const newName = ref('')
+const renaming = ref(false)
 
 const benched = computed(() => state.crew.filter((p) => !selected.value.some((s) => s.name === p.name)))
 const full = computed(() => selected.value.length >= props.max)
@@ -55,11 +57,15 @@ function addPlayer() {
         <button type="button" class="forget" :aria-label="`Oublier ${player.name}`" @click="removeFromCrew(player.name)">×</button>
       </span>
     </div>
-    <button v-if="reordering || selected.length > 2" type="button" class="reorder" @click="reorder">{{ reordering ? "Remettre l'ordre d'avant" : "Refaire l'ordre de la table" }}</button>
+    <div v-if="state.crew.length" class="links">
+      <button v-if="reordering || selected.length > 2" type="button" @click="reorder">{{ reordering ? "Remettre l'ordre d'avant" : "Refaire l'ordre de la table" }}</button>
+      <button v-if="!reordering" type="button" aria-haspopup="dialog" @click="renaming = true">Renommer un joueur</button>
+    </div>
     <form v-if="!full" class="add" @submit.prevent="addPlayer">
       <input id="new-player" v-model="newName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur à ajouter" />
       <button type="submit" :disabled="!newName.trim()">Ajouter</button>
     </form>
+    <RenamePanel v-if="renaming" @close="renaming = false" />
   </div>
 </template>
 
@@ -105,10 +111,14 @@ function addPlayer() {
   font-weight: 600;
   color: var(--gold);
 }
-.reorder {
-  align-self: flex-start;
-  min-height: 44px;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
   margin: -6px 0;
+}
+.links button {
+  min-height: 44px;
   font-size: 15px;
   font-weight: 600;
   text-decoration: underline;
