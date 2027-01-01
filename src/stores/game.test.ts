@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { changeTricks } from '../domain/round'
+import { changeTricks, dealerIndex } from '../domain/round'
 import { totals } from '../domain/scoring'
 import { NOBODY, useGameStore } from './game'
 import { defaultState } from './storage'
@@ -64,6 +64,43 @@ describe('saisie et annulation', () => {
   })
 })
 
+describe('correction et déroulé', () => {
+  it("corrige une manche passée sans toucher aux suivantes", () => {
+    playRound(1, 0, 0)
+    store.nextRound()
+    playRound(1, 1, 0)
+    store.correctRound(0)
+    store.act((_, round) => {
+      changeTricks(round, 0, -1)
+      changeTricks(round, 2, 1)
+    })
+    // Pendant la correction, les deux manches comptent toujours dans les totaux.
+    expect(totals(state.current!)).toEqual([10, 30, 10])
+    store.validateRound()
+    expect(state.current).toMatchObject({ phase: 'score', editing: null })
+    expect(state.current!.rounds).toHaveLength(2)
+    store.nextRound()
+    expect(state.current!.phase).toBe('score')
+  })
+
+  it('annule un raccourcissement', () => {
+    store.start(players, { ...state.settings, fromCards: 1, toCards: 10 })
+    playRound(1, 0, 0)
+    store.shorten()
+    expect(state.current!.plan).toEqual([1, 2, 4, 6, 8, 10])
+    store.undo()
+    expect(state.current!.plan).toHaveLength(10)
+  })
+
+  it('fait tourner la donne', () => {
+    store.passDealer()
+    expect(dealerIndex(state.current!)).toBe(1)
+    playRound(1, 0, 0)
+    store.nextRound()
+    expect(dealerIndex(state.current!)).toBe(2)
+  })
+})
+
 describe('fin de partie et correction', () => {
   it("range la partie dans l'historique", () => {
     playRound(1, 0, 0)
@@ -78,7 +115,7 @@ describe('fin de partie et correction', () => {
   it("garde l'original tant que la correction n'est pas validée", () => {
     playRound(1, 0, 0)
     const id = store.finish()
-    store.resume(id)
+    store.resume(id, 0)
     store.act((_, round) => changeTricks(round, 0, -1))
     expect(totals(state.history[0]!)).toEqual([20, 10, 10])
     expect(store.wouldLoseGame.value).toBe(false)
@@ -94,7 +131,7 @@ describe('fin de partie et correction', () => {
     store.start(players, state.settings)
     playRound(1, 0, 0)
     store.finish()
-    store.resume(id)
+    store.resume(id, 0)
     store.act((_, round) => {
       changeTricks(round, 0, -1)
       changeTricks(round, 1, 1)

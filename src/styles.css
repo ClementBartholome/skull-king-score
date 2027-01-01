@@ -202,6 +202,41 @@ a.btn:active {
   border-radius: 4px;
 }
 
+/* Ligne d'information au-dessus d'une liste, avec ses actions à droite. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  margin-bottom: 8px;
+}
+.status p {
+  flex: 1;
+  text-wrap: balance;
+  font-size: 15px;
+  font-weight: 600;
+}
+.status .alert {
+  color: var(--gold);
+}
+.status button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: var(--felt-deep);
+  font-size: 14px;
+  font-weight: 600;
+}
+.status button[aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
 /* Téléphone couché ou très petit écran : la page entière défile, sinon la table serait invisible. */
 @media (max-height: 600px) {
   html,

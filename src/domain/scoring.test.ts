@@ -190,6 +190,9 @@ describe('classement', () => {
     players: ['A', 'B', 'C'].map((name) => ({ name, color: '#000' })),
     settings: settings(),
     rounds: [round(1, { bid: 1 }, { bid: 0 }, { bid: 0 }), round(2, { bid: 2 }, { bid: 0 }, { bid: 0 })],
+    plan: [],
+    dealer: 0,
+    editing: null,
     phase: 'play',
   }
   it('ignore la manche en cours de saisie', () => {

@@ -30,7 +30,13 @@ describe('sauvegarde altérée', () => {
     expect(table({ history: [game], lastTable: ['B'] })).toEqual(['B'])
   })
 
-  it('garde une partie correcte', () => expect(current({})).toEqual(game))
+  it('garde une partie correcte et complète ce que la première version ne notait pas', () => {
+    const upgraded = current({})!
+    expect(upgraded).toMatchObject(game)
+    expect(upgraded).toMatchObject({ plan: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dealer: 0, editing: null, rounds: [{ endedAt: null }] })
+    expect(current({ ...upgraded, plan: [1, 5], dealer: 1, editing: 0 })).toMatchObject({ plan: [1, 5], dealer: 1, editing: 0 })
+    expect(current({ ...upgraded, plan: [], dealer: 9, editing: 4 })).toEqual(upgraded)
+  })
 
   it.each([
     { rounds: [null] },

@@ -5,6 +5,7 @@ import BidsPanel from '../components/BidsPanel.vue'
 import HelpPanel from '../components/HelpPanel.vue'
 import PlayPanel from '../components/PlayPanel.vue'
 import ScorePanel from '../components/ScorePanel.vue'
+import { activeIndex } from '../domain/round'
 import { standings } from '../domain/scoring'
 import { plural } from '../format'
 import { useGameStore } from '../stores/game'
@@ -16,11 +17,13 @@ const help = ref(false)
 useWakeLock()
 
 const game = computed(() => store.state.current)
-const round = computed(() => game.value?.rounds.at(-1))
+const number = computed(() => (game.value ? activeIndex(game.value) + 1 : 0))
+const round = computed(() => game.value?.rounds[number.value - 1])
 
 const title = computed(() => {
   if (!game.value) return ''
   if (help.value) return 'Aide de jeu'
+  if (game.value.editing !== null) return 'Correction'
   if (game.value.phase === 'bids') return 'Les paris'
   if (game.value.phase === 'play') return 'Manche en cours'
   const [first, second] = standings(game.value)
@@ -29,11 +32,10 @@ const title = computed(() => {
 
 const subtitle = computed(() => {
   if (!game.value || !round.value) return ''
-  const number = game.value.rounds.length
-  const count = store.schedule.value.length
+  const count = game.value.plan.length
   return game.value.phase === 'score' && !help.value
-    ? `Après ${plural(number, 'manche')} sur ${count}`
-    : `Manche ${number} sur ${count}, ${plural(round.value.cards, 'carte')}`
+    ? `Après ${plural(number.value, 'manche')} sur ${count}`
+    : `Manche ${number.value} sur ${count}, ${plural(round.value.cards, 'carte')}`
 })
 
 const DOUBLE_TAP_MS = 400
@@ -77,8 +79,8 @@ function finish() {
       <button type="button" class="icon-btn display question" aria-label="Aide de jeu" :aria-pressed="help" @click="help = !help">?</button>
     </header>
     <HelpPanel v-if="help" :settings="game.settings" @close="help = false" />
-    <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${game.rounds.length}`" :game="game" :round="round" />
-    <PlayPanel v-else-if="game.phase === 'play'" :key="`play-${game.rounds.length}`" :game="game" :round="round" />
+    <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${number}`" :game="game" :round="round" />
+    <PlayPanel v-else-if="game.phase === 'play'" :key="`play-${number}`" :game="game" :round="round" />
     <ScorePanel v-else :game="game" @finish="finish" />
   </main>
 </template>
