@@ -1,6 +1,6 @@
-# Carnet de score Skull King
+# Carnet de score
 
-PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter les points pendant une partie.
+PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter les points pendant une partie de Skull King ou de Mind Up.
 
 ## Commandes
 
@@ -11,9 +11,11 @@ PWA Vue 3 + TypeScript, sans serveur, installée sur un téléphone pour compter
 ## Repères
 
 - `src/domain` contient les règles, en TypeScript pur et testé. Il n'importe jamais Vue.
+- Chaque nouveau jeu vit dans `src/games/<jeu>`, avec ses règles (`domain`), son état et sa propre clé de `localStorage`. Skull King, le premier, est resté à la racine de `src`. Les joueurs habituels et la dernière tablée viennent de son état.
+- La couleur du tapis dépend de la route (`meta.theme`), les thèmes sont dans `src/styles.css`.
 - Les scores ne sont jamais enregistrés : ils se recalculent à partir des manches.
 - La partie vit dans le `localStorage`. Un nouveau champ doit accepter les données déjà présentes sur les téléphones (`parseState` dans `src/stores/storage.ts`).
-- Toute saisie dans une partie passe par `act()` dans `src/stores/game.ts`, sinon « Annuler » ne la voit pas. Seul le réglage des bonus, qui vaut pour toute la partie, fait exception (`setBonusOnMiss`).
+- Toute saisie dans une partie passe par `act()` dans l'état du jeu (`src/stores/game.ts`, `src/games/mind-up/store.ts`), sinon « Annuler » ne la voit pas. Seul le réglage des bonus, qui vaut pour toute la partie, fait exception (`setBonusOnMiss`).
 - Interface, commentaires et messages de commit en français.
 - Les livrets de règles et les illustrations officielles du jeu n'ont pas leur place dans ce dépôt.
 

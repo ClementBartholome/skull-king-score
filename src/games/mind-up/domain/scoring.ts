@@ -22,7 +22,7 @@ export function scorePlayer(round: Round, index: number): ScoreDetail {
   const entry = round.entries[index]!
   if (entry.announced !== null) return { columns: 0, bonus: 0, objectives: 0, total: entry.announced, undecided: [] }
 
-  const columns = columnsOf(entry).reduce((sum, color, column) => sum + countOf(entry, color) * round.order[column]!, 0)
+  const columns = columnsOf(entry).reduce((sum, color, column) => sum + countOf(entry, color) * (round.order[column] ?? 0), 0)
   const statuses = round.objectives.map((id) => ({ id, status: objectiveStatus(round, id, index) }))
   const objectives = statuses.reduce((sum, { id, status }) => sum + (status === 'met' ? objectiveById(id).points : 0), 0)
   return {

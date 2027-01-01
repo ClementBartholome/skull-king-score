@@ -23,9 +23,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Carnet de score Skull King',
-        short_name: 'Skull King',
-        description: 'Comptez les points de vos parties de Skull King en un minimum de gestes.',
+        name: 'Carnet de score',
+        short_name: 'Carnet de score',
+        description: 'Comptez les points de vos parties de Skull King et de Mind Up en un minimum de gestes.',
         lang: 'fr',
         display: 'standalone',
         orientation: 'portrait',

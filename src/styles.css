@@ -14,12 +14,30 @@
   --ink: #16231f;
   --muted: #52635d;
   --soft: #cfe6df;
+  --dash: #9cc9be;
   --gold: #ffc94a;
   --red: #c62f22;
   --bad: #a3281c;
   --good: #0d6b59;
   --display: 'Zilla Slab', Rockwell, Georgia, serif;
   color-scheme: dark;
+}
+
+/* Chaque jeu a son tapis ; les écrans communs ont le bois de l'étagère. */
+:root[data-theme='mind-up'] {
+  --felt: #6d1521;
+  --felt-deep: #450a13;
+  --felt-light: #8d2a37;
+  --soft: #f3cfd0;
+  --dash: #d99aa0;
+}
+
+:root[data-theme='shelf'] {
+  --felt: #4a2c1b;
+  --felt-deep: #2e1a0f;
+  --felt-light: #6b432b;
+  --soft: #ecd6c3;
+  --dash: #b98d6d;
 }
 
 *,

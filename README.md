@@ -1,21 +1,36 @@
-# Carnet de score Skull King
+# Carnet de score
 
-Carnet de score pour les parties de Skull King, pensé pour le téléphone : on compte les points d'une partie en un minimum de gestes.
+Carnet de score pour les parties de Skull King et de Mind Up, pensé pour le téléphone : on compte les points d'une partie en un minimum de gestes.
 
 ![Saisie des bonus, classement avec heure de fin estimée et feuille de score](docs/ecrans.png)
 
 ## Fonctionnalités
 
+Les jeux sont rangés sur une étagère. Ils partagent les joueurs et le carnet de bord.
+
+### Skull King
+
 - Un geste par pari, les plis sont préremplis à la valeur du pari, avec un contrôle du total des plis.
 - Tous les bonus de la boîte et de l'extension, avec le pouvoir d'Harry le Géant modifiable en cours de manche.
 - Mise de Rascal, alliances de Butin, plis détruits par un léviathan.
 - Une aide de jeu : valeur des bonus, qui remporte le pli, pouvoirs des pirates.
-- L'écran reste allumé pendant la partie.
 - Scores Skull King et Rascal.
 - Réglage des bonus quand le pari est raté.
 - Choix de la première et de la dernière manche.
 - Annulation, feuille de score et correction de n'importe quelle manche, historique et statistiques.
 - Qui distribue, heure de fin estimée, arrivée d'un retardataire entre deux manches.
+
+### Mind Up
+
+- Un geste par carte : les couleurs se rangent seules dans les colonnes, le score se calcule au fur et à mesure.
+- Saisie directe du total pour un joueur qui a déjà compté.
+- Les 14 cartes Objectif, avec de zéro à cinq objectifs par manche.
+- Tirage au sort de l'ordre des cartes Score.
+- Annulation et correction de n'importe quelle manche, historique et statistiques.
+
+### Pour tous les jeux
+
+- L'écran reste allumé pendant la partie.
 - Partage du résultat.
 - Fonctionne hors ligne.
 
@@ -44,9 +59,10 @@ npm run build
 
 ## Organisation du code
 
-- `src/domain` : règles et calcul des scores. C'est du TypeScript pur, testé, sans Vue.
+- `src/domain` : règles et calcul des scores de Skull King. C'est du TypeScript pur, testé, sans Vue.
 - `src/stores` : état de la partie et sauvegarde locale.
 - `src/views` et `src/components` : écrans et composants Vue.
+- `src/games/mind-up` : Mind Up, avec ses propres règles, état, sauvegarde et écrans.
 - `src/assets/art` : illustrations.
 
 ## Données
@@ -61,6 +77,6 @@ Les issues et les pull requests sont bienvenues.
 
 Ce projet est distribué sous licence MIT, qui couvre le code et les illustrations originales. Voir le fichier [LICENSE](LICENSE).
 
-Projet de fans non officiel, sans lien avec Grandpa Beck's Games ni Blackrock Games. Skull King est une marque de Grandpa Beck's Games. Les règles et illustrations du jeu ne sont pas incluses.
+Projet de fans non officiel, sans lien avec les auteurs ni les éditeurs de Skull King et de Mind Up, dont les noms appartiennent à leurs propriétaires. Les règles et illustrations des jeux ne sont pas incluses.
 
 La police Zilla Slab, dans `src/assets/fonts` (version réduite aux caractères utiles, chiffres alignés par défaut), et la police Figtree, installée par npm, sont distribuées sous licence SIL Open Font License 1.1.
