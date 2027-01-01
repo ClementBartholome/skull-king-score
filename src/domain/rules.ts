@@ -26,7 +26,7 @@ export const BONUS_RULES: readonly BonusRule[] = [
   { key: 'skullKing', points: 40, max: () => 1 },
   { key: 'firstMate', points: 30, max: (s) => (s.extension ? 1 : 0) },
   // Casier de Davy Jones : Raie tachetée, plus Kraken et Baleine blanche.
-  // Le livret ne dit pas si les points vont au vainqueur du pli ou à celui qui a posé le Casier : les deux sont permis.
+  // Le livret ne précise pas qui marque ; ici c'est celui qui a joué le Casier, même s'il n'a remporté aucun pli.
   { key: 'leviathan', points: 20, max: (s) => (s.extension ? (s.advancedCards ? 3 : 1) : 0), withoutTrick: true },
   { key: 'seven', points: -5, max: (s) => (s.extension ? 4 : 0), exactOnly: true },
   { key: 'eight', points: 5, max: (s) => (s.extension ? 4 : 0), exactOnly: true },

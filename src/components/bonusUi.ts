@@ -33,7 +33,7 @@ export function helpRows(settings: GameSettings): HelpRow[] {
     { art: 'skullking', title: 'Une Sirène capture Skull King', detail: 'Même avec un Pirate dans le pli', value: valueOf('skullKing') },
     { art: 'pirate', title: 'Une Sirène face à un Pirate', detail: 'Elle perd, sauf avec Skull King', value: '0' },
     extension && { art: 'second', title: 'Le Second est capturé', detail: 'Par Skull King ou par une Sirène', value: valueOf('firstMate') },
-    extension && { art: 'leviathan', title: 'Casier de Davy Jones', detail: 'Par léviathan détruit', value: valueOf('leviathan') },
+    extension && { art: 'leviathan', title: 'Casier de Davy Jones', detail: 'Par léviathan détruit, pour qui a joué le Casier', value: valueOf('leviathan') },
     advancedCards && { art: 'butin', title: 'Butin', detail: 'Aux deux alliés, paris tenus', value: '+20' },
     { art: '14noir', title: '14 noir', detail: extension ? 'Pas le 0/14 joué comme 14' : 'À qui le remporte', value: valueOf('black14') },
     { art: '14couleur', title: '14 jaune, vert ou violet', detail: 'Par carte remportée', value: valueOf('colored14') },
