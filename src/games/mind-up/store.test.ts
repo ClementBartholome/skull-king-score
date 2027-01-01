@@ -65,6 +65,7 @@ describe('partie de Mind Up', () => {
     store.join('zoé', 0)
     expect(store.state.current!.players.map((p) => p.name)).toEqual(['Léa', 'Hugo', 'Inès', 'Zoé'])
     store.undo()
+    expect(useGameStore().state.lastTable).toEqual(['Léa', 'Hugo', 'Inès'])
     expect(store.state.current).toMatchObject({ players: { length: 3 }, rounds: [{ entries: { length: 3 } }] })
   })
 

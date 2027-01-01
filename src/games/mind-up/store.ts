@@ -61,7 +61,10 @@ function undo(): void {
   const snapshot = past.value.pop()
   if (!snapshot) return
   const { selected: index, ...saved } = JSON.parse(snapshot) as Snapshot
-  Object.assign(requireMatch(), saved)
+  const match = requireMatch()
+  const joined = match.players.length !== saved.players.length
+  Object.assign(match, saved)
+  if (joined) rememberTable(match.players)
   selected.value = index
 }
 
