@@ -77,7 +77,7 @@ function deal() {
       </section>
 
       <details>
-        <summary><span><h2>Score et cartes en jeu</h2><small>{{ summary }}</small></span><b>Modifier</b></summary>
+        <summary><span><h2>Score et cartes en jeu</h2><small>{{ summary }}</small></span><b class="open">Modifier</b><b class="close">Replier</b></summary>
         <section>
           <h2>Score</h2>
           <SegmentedControl v-model="settings.scoring" label="Système de score" :options="[{ value: 'skull-king', text: 'Skull King' }, { value: 'rascal', text: 'Rascal' }]" />
@@ -150,8 +150,9 @@ summary b {
   font-size: 14px;
   line-height: 20px;
 }
-details[open] summary b {
-  visibility: hidden;
+details[open] .open,
+details:not([open]) .close {
+  display: none;
 }
 section {
   display: flex;

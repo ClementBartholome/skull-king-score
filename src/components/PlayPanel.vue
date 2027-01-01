@@ -39,7 +39,6 @@ const status = computed(() => {
 /** Ce qu'il reste à faire, dit sur le bouton : le regard est déjà là. */
 const todo = computed(() => {
   if (valid.value) return 'Valider la manche'
-  if (gap.value === 0) return 'Vérifiez le nombre de plis'
   return gap.value < 0 ? `Retirez ${plural(-gap.value, 'pli')}` : `Attribuez ${plural(gap.value, 'pli')}`
 })
 
