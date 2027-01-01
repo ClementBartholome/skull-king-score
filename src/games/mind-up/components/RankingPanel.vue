@@ -9,7 +9,7 @@ import { useMindUpStore } from '../store'
 import RoundTable from './RoundTable.vue'
 
 const props = defineProps<{ match: Match }>()
-const emit = defineEmits<{ finish: []; leave: []; moved: [] }>()
+const emit = defineEmits<{ finish: []; moved: [] }>()
 const store = useMindUpStore()
 const { isCorrection } = store
 const sheet = ref(false)
@@ -60,9 +60,8 @@ const canJoin = computed(() => !over.value && !isCorrection.value && props.match
     <button v-if="isCorrection" type="button" class="btn primary" @click="$emit('finish')">Enregistrer la correction</button>
     <button v-else-if="over" type="button" class="btn primary" @click="$emit('finish')">Voir le podium</button>
     <button v-else type="button" class="btn primary" @click="store.nextRound()">Manche {{ match.rounds.length + 1 }}, {{ plural(handSize(match.rounds.length), 'carte') }}</button>
-    <div class="two">
+    <div>
       <button type="button" class="btn quiet" :aria-pressed="sheet" @click="sheet = !sheet">{{ sheet ? 'Classement' : 'Feuille de score' }}</button>
-      <button v-if="!over && !isCorrection" type="button" class="btn quiet" @click="$emit('leave')">Arrêter ici</button>
     </div>
   </div>
 </template>

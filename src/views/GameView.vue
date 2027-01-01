@@ -89,7 +89,7 @@ function discard() {
     <HelpPanel v-if="help" :settings="game.settings" @close="help = false" />
     <BidsPanel v-else-if="game.phase === 'bids'" :key="`bids-${number}`" :game="game" :round="round" />
     <PlayPanel v-else-if="game.phase === 'play'" :key="`play-${number}`" :game="game" :round="round" />
-    <ScorePanel v-else :game="game" @finish="finish" @leave="leaving = true" @moved="ignoreTaps" />
+    <ScorePanel v-else :game="game" @finish="finish" @moved="ignoreTaps" />
     <LeavePanel
       v-if="leaving"
       title="Quitter la partie ?"

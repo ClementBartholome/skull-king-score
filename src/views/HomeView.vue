@@ -33,7 +33,7 @@ const { state: mindUp } = mindUpStore
 /** « Léa mène » ou « Léa a gagné », sans départager les ex æquo. */
 function leader(game: Played, ranking: Ranked[], verb: string): string {
   const [first, second] = ranking
-  return !first || second?.rank === 1 ? 'Égalité en tête' : `${game.players[first.index]!.name} ${verb}`
+  return !first || second?.rank === 1 ? (verb === 'mène' ? 'Égalité en tête' : 'Égalité') : `${game.players[first.index]!.name} ${verb}`
 }
 
 const skullKingTag = computed<[string, string]>(() => {

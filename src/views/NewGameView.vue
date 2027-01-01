@@ -31,6 +31,12 @@ const extras: { key: 'advancedCards' | 'piratePowers' | 'extension'; title: stri
   { key: 'extension', title: 'Extension', detail: '7, 8, 0/14, 15 joker, Second, Raie, Casier…', art: 'second' },
 ]
 
+/** Ces réglages changent rarement : repliés, ils se lisent en une ligne. */
+const summary = computed(() => {
+  const missing = [!settings.advancedCards && 'Kraken, Baleine et Butin', !settings.piratePowers && 'pouvoirs', !settings.extension && 'extension'].filter((text) => text !== false)
+  return `Score ${settings.scoring === 'rascal' ? 'Rascal' : 'Skull King'}, ${missing.length ? `sans ${new Intl.ListFormat('fr', { type: 'disjunction' }).format(missing)}` : 'toutes les cartes'}`
+})
+
 function deal() {
   if (store.wouldLoseGame.value && !confirming.value) {
     confirming.value = true
@@ -56,12 +62,6 @@ function deal() {
         <PlayerPicker v-model="selected" :max="MAX_PLAYERS" />
       </section>
 
-      <section>
-        <h2>Score</h2>
-        <SegmentedControl v-model="settings.scoring" label="Système de score" :options="[{ value: 'skull-king', text: 'Skull King' }, { value: 'rascal', text: 'Rascal' }]" />
-        <p v-if="settings.scoring === 'rascal'" class="hint">10 points par carte distribuée, la moitié à un pli d'écart.</p>
-      </section>
-
       <section v-if="settings.scoring === 'skull-king'">
         <h2>Bonus quand le pari est raté</h2>
         <SegmentedControl v-model="settings.bonusOnMiss" label="Bonus quand le pari est raté" :options="[{ value: false, text: 'Non comptés' }, { value: true, text: 'Comptés' }]" />
@@ -76,14 +76,22 @@ function deal() {
         <p v-if="capped" class="hint">À {{ selected.length }}, le paquet permet {{ Math.max(...rounds) }} cartes au maximum : les dernières manches s'y arrêtent.</p>
       </section>
 
-      <section>
-        <h2>Cartes en jeu</h2>
-        <label v-for="extra in extras" :key="extra.key" class="extra">
-          <input v-model="settings[extra.key]" type="checkbox" />
-          <span><strong>{{ extra.title }}</strong><small>{{ extra.detail }}</small></span>
-          <ArtImage :name="extra.art" :size="42" />
-        </label>
-      </section>
+      <details>
+        <summary><span><h2>Score et cartes en jeu</h2><small>{{ summary }}</small></span><b>Modifier</b></summary>
+        <section>
+          <h2>Score</h2>
+          <SegmentedControl v-model="settings.scoring" label="Système de score" :options="[{ value: 'skull-king', text: 'Skull King' }, { value: 'rascal', text: 'Rascal' }]" />
+          <p v-if="settings.scoring === 'rascal'" class="hint">10 points par carte distribuée, la moitié à un pli d'écart.</p>
+        </section>
+        <section>
+          <h2>Cartes en jeu</h2>
+          <label v-for="extra in extras" :key="extra.key" class="extra">
+            <input v-model="settings[extra.key]" type="checkbox" />
+            <span><strong>{{ extra.title }}</strong><small>{{ extra.detail }}</small></span>
+            <ArtImage :name="extra.art" :size="42" />
+          </label>
+        </section>
+      </details>
     </div>
 
     <div class="dock">
@@ -110,6 +118,40 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+details > section {
+  padding-top: 18px;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary > span {
+  flex: 1;
+}
+summary small {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--soft);
+}
+summary b {
+  flex: none;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--felt-light);
+  font-size: 14px;
+  line-height: 20px;
+}
+details[open] summary b {
+  visibility: hidden;
 }
 section {
   display: flex;

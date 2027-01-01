@@ -16,6 +16,13 @@ function seat(player: Player) {
   if (!full.value && !selected.value.some((p) => p.name === player.name)) selected.value.push(player)
 }
 
+/** Tout le monde se lève : il suffit ensuite de toucher les prénoms dans l'ordre. */
+const reordering = ref(false)
+function reorder() {
+  selected.value = []
+  reordering.value = true
+}
+
 function addPlayer() {
   const player = addToCrew(newName.value)
   if (player) seat(player)
@@ -25,6 +32,7 @@ function addPlayer() {
 
 <template>
   <div class="picker">
+    <p v-if="reordering && benched.length" class="hint" role="status">Touchez les prénoms dans l'ordre de la table.</p>
     <div v-if="selected.length" class="chips">
       <button v-for="(player, i) in selected" :key="player.name" type="button" class="chip paper" :aria-label="`Retirer ${player.name}`" @click="selected.splice(i, 1)">
         <span class="swatch" :style="{ background: player.color }" />{{ player.name }}
@@ -36,6 +44,7 @@ function addPlayer() {
         <button type="button" class="forget" :aria-label="`Oublier ${player.name}`" @click="removeFromCrew(player.name)">×</button>
       </span>
     </div>
+    <button v-if="selected.length > 2" type="button" class="reorder" @click="reorder">Refaire l'ordre de la table</button>
     <form v-if="!full" class="add" @submit.prevent="addPlayer">
       <input id="new-player" v-model="newName" type="text" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Prénom" aria-label="Prénom du joueur à ajouter" />
       <button type="submit" :disabled="!newName.trim()">Ajouter</button>
@@ -84,6 +93,19 @@ function addPlayer() {
   padding: 0;
   font-size: 20px;
   color: var(--soft);
+}
+.hint {
+  font-weight: 600;
+  color: var(--gold);
+}
+.reorder {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .add {
   display: flex;
