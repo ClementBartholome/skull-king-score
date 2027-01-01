@@ -54,9 +54,15 @@ const main = computed(() => {
   const latest = (date: (game: (typeof games.value)[number]) => string | null | undefined) =>
     games.value.filter((g) => date(g)).sort((a, b) => date(b)!.localeCompare(date(a)!))[0]
   const playing = latest((g) => g.current?.startedAt)
-  if (playing) return { text: `Reprendre ${playing.name}`, to: playing.play, other: { text: `Nouvelle partie de ${playing.name}`, to: playing.create } }
+  if (playing) return { text: `Reprendre ${playing.name}`, to: playing.play }
   const last = latest((g) => g.last?.finishedAt ?? g.last?.startedAt)
   return last ? { text: `Rejouer à ${last.name}`, to: last.create } : null
+})
+
+/** La boîte d'une partie en cours la reprend : il faut un autre chemin pour en commencer une nouvelle. */
+const restarts = computed(() => {
+  const playing = games.value.filter((g) => g.current)
+  return playing.map(({ name, create }) => ({ text: playing.length > 1 ? `Nouveau ${name}` : `Nouvelle partie de ${name}`, to: create }))
 })
 </script>
 
@@ -81,7 +87,9 @@ const main = computed(() => {
     </div>
     <nav v-if="main" class="dock">
       <RouterLink class="btn primary" :to="{ name: main.to }">{{ main.text }}</RouterLink>
-      <RouterLink v-if="main.other" class="btn quiet" :to="{ name: main.other.to }">{{ main.other.text }}</RouterLink>
+      <div v-if="restarts.length" :class="{ two: restarts.length > 1 }">
+        <RouterLink v-for="link in restarts" :key="link.to" class="btn quiet" :to="{ name: link.to }">{{ link.text }}</RouterLink>
+      </div>
     </nav>
   </main>
 </template>
@@ -198,6 +206,9 @@ h1 {
 .dock {
   position: relative;
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.two .btn {
+  padding: 4px;
 }
 @media (min-height: 760px) {
   .book {

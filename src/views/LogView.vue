@@ -95,7 +95,7 @@ const games = computed(() => {
               <span v-if="p.skullKing" class="skull-king" :style="{ width: `${(100 * p.skullKing) / mostWins}%` }" />
               <span v-if="p.mindUp" class="mind-up" :style="{ width: `${(100 * p.mindUp) / mostWins}%` }" />
             </span>
-            <span class="display">{{ p.total }}</span>
+            <span class="display" role="img" :aria-label="`${p.total}, dont ${p.skullKing} à Skull King et ${p.mindUp} à Mind Up`">{{ p.total }}</span>
           </p>
           <p class="legend" aria-hidden="true"><span class="skull-king" />Skull King<span class="mind-up" />Mind Up</p>
         </section>

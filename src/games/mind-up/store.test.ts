@@ -28,6 +28,15 @@ describe('partie de Mind Up', () => {
     expect(store.suggestedPlayers().map((p) => p.name)).toEqual(['Léa', 'Hugo', 'Inès'])
   })
 
+  it('ne réduit pas une grande tablée de Skull King', () => {
+    const table = ['Léa', 'Hugo', 'Inès', 'Karim', 'Bob', 'Zoé', 'Max']
+    const shared = useGameStore().state
+    shared.lastTable = [...table]
+    store.start(players, 'none')
+    expect(shared.lastTable).toEqual(table)
+    shared.lastTable = []
+  })
+
   it('enchaîne trois manches puis range la partie', () => {
     for (const _ of [1, 2, 3]) {
       play(10, 20, 30)

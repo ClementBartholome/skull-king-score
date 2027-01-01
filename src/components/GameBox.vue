@@ -13,8 +13,7 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
     <span class="front">
       <span class="cover"><ArtImage :name="art" :size="124" /></span>
       <span class="name display">{{ name }}</span>
-      <span class="players">{{ players }}</span>
-      <span v-if="playing" class="flag">En cours</span>
+      <span class="players" :class="{ playing }">{{ playing ? 'En cours' : players }}</span>
     </span>
     <span class="tag paper"><strong>{{ tag[0] }}</strong><span>{{ tag[1] }}</span></span>
   </RouterLink>
@@ -116,17 +115,10 @@ defineProps<{ name: string; art: ArtName; game: 'skull-king' | 'mind-up'; player
   line-height: 1;
   text-align: center;
 }
-.flag {
-  position: absolute;
-  top: 12px;
-  left: -2px;
-  padding: 0 12px;
-  border-radius: 0 14px 14px 0;
+.playing {
   background: var(--gold);
-  font-size: 14px;
+  color: var(--ink);
   font-weight: 700;
-  line-height: 28px;
-  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
 }
 .tag {
   position: absolute;

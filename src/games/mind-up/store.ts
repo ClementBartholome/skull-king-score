@@ -76,7 +76,11 @@ function suggestedPlayers(): Player[] {
 
 function start(players: Player[], objectiveMode: ObjectiveMode): void {
   state.objectiveMode = objectiveMode
-  useGameStore().state.lastTable = players.map((p) => p.name)
+  const shared = useGameStore().state
+  const names = players.map((p) => p.name)
+  // Une grande tablée de Skull King, réduite pour Mind Up, reste proposée en entier à Skull King.
+  const reduced = shared.lastTable.length > MAX_PLAYERS && names.every((name) => shared.lastTable.includes(name))
+  if (!reduced) shared.lastTable = names
   past.value = []
   selected.value = 0
   const base = { players: players.map((p) => ({ ...p })), objectiveMode, rounds: [] }
