@@ -58,20 +58,20 @@ export function trickRows({ extension, advancedCards }: GameSettings): HelpRow[]
     advancedCards && {
       art: 'leviathan',
       title: 'Baleine blanche',
-      detail: "Les cartes spéciales sont détruites, et le plus grand numéro gagne, quelle que soit sa couleur. Sans aucun numéro, le pli est détruit.",
+      detail: "Les cartes spéciales sont détruites, et le plus grand numéro gagne, quelle que soit sa couleur (à égalité, le premier joué). Sans aucun numéro, le pli est détruit.",
     },
     extension && { art: 'leviathan', title: 'Raie tachetée', detail: 'La carte la plus basse gagne. À égalité, la première jouée.' },
     (advancedCards || extension) && { art: 'leviathan', title: 'Plusieurs léviathans', detail: 'Seul le dernier joué agit.' },
     extension && { art: 'leviathan', title: 'Casier de Davy Jones', detail: 'Détruit les léviathans du pli. La carte la plus forte gagne.' },
     extension && { art: 'pirate', title: 'Supplice de la planche', detail: 'À la fin du pli, retire un Pirate : il ne gagne pas et ne rapporte rien.' },
     extension && { art: 'second', title: 'Dernière salve', detail: "Quand tous ont joué, qui l'a posée joue une autre carte. Il ne participera pas au dernier pli." },
-    extension && { art: '14couleur', title: '15 joker', detail: 'Un 15 jaune, vert ou violet. Il suit la couleur du pli si elle est déjà fixée.' },
+    extension && { art: '14couleur', title: '15 joker', detail: 'Un 15 jaune, vert ou violet. Il suit la couleur du pli si elle est déjà fixée, sauf le noir.' },
   ]
   return rows.filter((row) => row !== false)
 }
 
 export const powerRows = ({ extension }: GameSettings): { name: string; detail: string }[] => [
-  { name: 'Harry le Géant', detail: "Changez votre pari de 1, en plus ou en moins, ou gardez-le. Possible jusqu'à la fin de la manche." },
+  { name: 'Harry le Géant', detail: "Changez votre pari de 1, en plus ou en moins, ou gardez-le. Utilisable même après le dernier pli." },
   { name: 'Rascal le Flambeur', detail: 'Misez 0, 10 ou 20 points : gagnés si votre pari est tenu, perdus sinon.' },
   { name: 'Rosie la Douce', detail: 'Choisissez qui lance le prochain pli, vous compris.' },
   { name: 'Will le Bandit', detail: 'Piochez 2 cartes, puis défaussez-en 2.' },

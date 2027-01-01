@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { bonusCap, canAddLoot, canUseHarry, changeTricks, cycleBonus, lootCount, removeLoot } from '../domain/round'
 import { BONUS_RULES, hasGhost, LOOT_POINTS, maxDestroyed } from '../domain/rules'
 import { isRoundValid, scoreRound, trickGap } from '../domain/scoring'
@@ -15,8 +15,11 @@ const props = defineProps<{ game: Game; round: Round }>()
 const store = useGameStore()
 
 const { selected } = store
-useSelectedRow(useTemplateRef('list'), selected)
+const list = useTemplateRef('list')
+useSelectedRow(list, selected)
 const pickingAlly = ref(false)
+// Annuler peut changer de joueur pendant le choix de l'allié : la question ne vaut plus pour personne.
+watch(selected, () => (pickingAlly.value = false), { flush: 'sync' })
 
 const settings = computed(() => props.game.settings)
 const scores = computed(() => scoreRound(props.round, settings.value))
@@ -84,7 +87,13 @@ const harryOptions = computed(() =>
 /** Ouvre les bonus d'un joueur ; un second appui les referme. */
 function toggle(index: number) {
   selected.value = selected.value === index ? NOBODY : index
-  pickingAlly.value = false
+}
+
+/** Le bouton pressé disparaît avec le panneau : le focus revient sur la ligne du joueur. */
+function closePanel() {
+  const row = list.value?.children[selected.value]
+  selected.value = NOBODY
+  row?.querySelector('button')?.focus({ preventScroll: true })
 }
 
 function tricks(index: number, delta: number) {
@@ -159,7 +168,7 @@ function destroy() {
       <div class="head">
         <h2>Bonus de {{ game.players[selected]!.name }}</h2>
         <span>{{ note }}</span>
-        <button type="button" class="close" aria-label="Refermer les bonus" @click="selected = NOBODY">
+        <button type="button" class="close" aria-label="Refermer les bonus" @click="closePanel">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
         </button>
       </div>
